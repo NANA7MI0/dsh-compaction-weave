@@ -16,7 +16,7 @@ This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/d
 - Overrides retention: when the resolved policy has no explicit `retainTokens`, `engine._resolvePolicy(agent)` overrides `retainRatio` with the tier ratio (default tier is `standard`, 16%).
 - Automatic compaction follows the tier too: the budget selection and cache comparison (key / prev) in `lib/engine/routing-budget.js` include the tier.
 - Relation to the three Settings presets (Balanced, Cost Control, Fast Long-Horizon): the built-in presets do not change `retainRatio`, so they do not conflict with the tier; only a preset that explicitly sets `retainTokens` overrides the tier.
-- The tier naming and ratios follow the existing `dsh-context-pilot` plugin ([y123546/dsh-context-pilot](https://github.com/y123546/dsh-context-pilot)).
+- The three tier names and ratios are defined by this plugin itself: light 8% / standard 16% / heavy 24%.
 
 ## 2. `keepFrom` anchor
 
@@ -31,7 +31,7 @@ This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/d
 ## 4. Tier decision card
 
 - New `installTierDecisionCard` in `lib/context-truth.js`: once context occupancy reaches 20%, each turn's system prompt carries a "压缩档位决策卡" (compaction-tier decision card).
-- It shows: current occupancy (`quantize` + `percentOf`, 5% steps; used/window via `formatTokens`), the active tier, the three tier options, and the call reminder (must pass `choice`).
+- It shows: current occupancy (`percentOf` on the raw reading, no 5% quantization; used/window via `formatTokens`), the active tier, the three tier options, and the call reminder (must pass `choice`).
 - Tier lookup order: `session.__weaveCompactTier` -> `engine.sessionState.read` -> live engines' `sessionState` -> default state store; hidden when `proactiveEnabled: false`.
 
 ## 5. Auto fallback to full compaction when incremental is blocked
@@ -50,7 +50,6 @@ This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/d
 
 - Upstream: `NightFrost42/dsh-compaction-weave` (MIT) v0.8.26 — the rest of the code and docs.
 - Merged code: `deepseekv41flash/dsh-context-truth` (MIT) v0.2.0 `lib/index.js` (occupancy line and stale-claim filter), including its original comments.
-- Tier naming and ratios: `dsh-context-pilot` (`y123546/dsh-context-pilot`).
 
 ## Tests run for this fork
 

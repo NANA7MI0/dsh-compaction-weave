@@ -17,7 +17,7 @@
 - 覆盖保留比例：`engine._resolvePolicy(agent)` 在该策略没有显式 `retainTokens` 时，用档位比例覆盖 `retainRatio`（默认档位为 `standard` 16%）。
 - 自动压缩也按档位：`lib/engine/routing-budget.js` 的预算计算与缓存比较（key / prev）都包含档位。
 - 与设置页三个体验预设的关系：内置预设（均衡推荐、省费优先、长会话极速）不改 `retainRatio`，与档位互不冲突；只有显式配置 `retainTokens` 的预设才会覆盖档位。
-- 档位语义参考了本机已有的 `dsh-context-pilot` 插件（仓库 [y123546/dsh-context-pilot](https://github.com/y123546/dsh-context-pilot)）的三档命名与比例。
+- 三档命名与比例由本插件自定：light 深压 8% / standard 标准 16% / heavy 浅压 24%。
 
 ## 2. `keepFrom` 锚点
 
@@ -32,7 +32,7 @@
 ## 4. 压缩档位决策卡
 
 - 新增 `lib/context-truth.js` 的 `installTierDecisionCard`：上下文占用 ≥ 20% 时，每轮系统提示附上【压缩档位决策卡】。
-- 卡上显示：当前占用（`quantize` + `percentOf`，5% 步长；用量与窗口用 `formatTokens` 显示）、当前档位、三档说明，以及调用提示（必须带 `choice`）。
+- 卡上显示：当前占用（`percentOf` 按真实读数算百分比，不再 5% 步长量化；用量与窗口用 `formatTokens` 显示）、当前档位、三档说明，以及调用提示（必须带 `choice`）。
 - 档位读取顺序：`session.__weaveCompactTier` → `engine.sessionState.read` → 运行中引擎的 `sessionState` → 默认状态存储；`proactiveEnabled: false` 时不显示。
 
 ## 5. 增量被挡时自动回退全量
@@ -47,11 +47,20 @@
 - 新增了第 4 条的决策卡 `installTierDecisionCard`。
 - 现在只需启用 Weave，不需要再单独装 `dsh-context-truth`；同时装两份会出现重复的占用行。
 
+## 7. 上下文占用行改读引擎的 `contextPressure` 投影
+
+- `readOccupancy` 先读引擎会话面板用的同一份数字（`contextPressure` 投影；按 `usage-projection.ts` 的 wire.view 公式从宿主状态复算 `pressureTokens + surfaceTokens - sampledSurfaceTokens`，无采样时退回 `pressureTokens`；窗口取投影的 `contextWindow`）；投影没有数字时才退回 `tokenMeter.measure` / `requestContext`。
+- 每轮组装都会重试读投影；连续 3 次读不到就不再拿自算读数顶替，注入行按「读不到」渲染；读到一次即清零。读取异常时也不再沿用上一次的旧文本。
+- 注入节奏（按窗口占用百分比）：≤50% 不输出；50%–75% 每跨 5 个百分点输出一次（55%、60%、…）；≥75% 每次装配都输出，并附「马上到强制压缩线（80%）」提醒。压缩档位决策卡与占用行同一节奏，≤50% 一起隐藏。
+- `thresholdRatio` 默认从 0.7 改为 0.8，与 weave 引擎默认一致（此前注入行引用 70% 的折叠点，实际是 80%）。
+- 原因：`meter.measure` 在压缩后可能沿用压缩前的 provider 用量或走估算，注入数字会在 50K / 700K 之间跳，与面板显示（如 101K / 1M）对不上。
+- 显示不再按 5% 步长取整：占用、窗口剩余、距阈值都直接显示投影的真实读数（文本随读数变化，读数变就重注入一次）。
+
 ## 引用与致谢
+
 
 - 上游原版：`NightFrost42/dsh-compaction-weave`（MIT）v0.8.26 —— 本仓库其余全部代码与文档。
 - 本次合入的代码：`deepseekv41flash/dsh-context-truth`（MIT）v0.2.0 的 `lib/index.js`（上下文占用行与摘要假话过滤），其中原有中文注释一并保留。
-- 档位命名与比例：参考 `dsh-context-pilot`（`y123546/dsh-context-pilot`）的 `light` / `standard` / `heavy` 三档语义。
 
 ## 测试情况
 

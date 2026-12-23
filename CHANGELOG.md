@@ -1,5 +1,15 @@
 # 更新记录
 
+## [0.8.29] - 2026-12-23
+
+### 修复
+
+- 系统提示里注入的上下文占用数字与 App 面板对不上，压缩后会在几个值之间乱跳。现在直接显示引擎自己的读数。
+- 占用数字被按 5% 步长取整，看着比面板少一截。现在显示真实读数。
+- 占用提醒以前每步都注入、太密。现在 50% 以前不提醒，50%–75% 每 5 个百分点提醒一次，75% 以后每轮提醒并说明快到强制压缩线。
+- 占用行写的自动压缩阈值和提醒里的强制压缩线是旧值，与实际阈值不一致。现在跟随正在生效的阈值。
+- 注释、文档和快照段落名里带着别的插件名，容易让人以为还装着另一个压缩插件。现在统一为本插件自己的名字。
+
 ## [0.8.28] - 2026-12-23
 
 ### 修复
@@ -12,7 +22,7 @@
 
 ### 新增
 
-- **压缩档位 `tier`**：`context_compact` 新增可选 `tier`（`light` 深压 8% / `standard` 标准 16% / `heavy` 浅压 24%，也接受中文别名「深压 / 标准 / 浅压」）。档位按会话记忆（`sessionState.compactTier`），在策略未显式配置 `retainTokens` 时覆盖 `retainRatio`；自动压缩的预算与缓存比较同样按档位计算。内置三档体验预设不改 `retainRatio`，与档位互不冲突。档位命名与比例参考 `dsh-context-pilot`（`y123546/dsh-context-pilot`）。
+- **压缩档位 `tier`**：`context_compact` 新增可选 `tier`（`light` 深压 8% / `standard` 标准 16% / `heavy` 浅压 24%，也接受中文别名「深压 / 标准 / 浅压」）。档位按会话记忆（`sessionState.compactTier`），在策略未显式配置 `retainTokens` 时覆盖 `retainRatio`；自动压缩的预算与缓存比较同样按档位计算。内置三档体验预设不改 `retainRatio`，与档位互不冲突。档位命名与比例由本插件自定（light 深压 8% / standard 标准 16% / heavy 浅压 24%）。
 - **`keepFrom` 锚点**：`context_compact` 新增可选 `keepFrom`（原文子串）。只压锚点消息之前、之后原样保留，工具调用配对保持完整；无检查点、锚点过早或无法保持时跳过并说明原因，不回退压过锚点。
 - **压缩档位决策卡**：占用 ≥ 20% 时每轮系统提示附当前占用（5% 量化）、当前档位、三档说明与调用要求（`lib/context-truth.js` 的 `installTierDecisionCard`）。
 - **整合 `dsh-context-truth`**：把 `deepseekv41flash/dsh-context-truth`（v0.2.0，MIT）的上下文占用行与摘要假话过滤并入 `lib/context-truth.js`（移除其 `Config` schema），无需再单独安装该插件。
