@@ -1,0 +1,16 @@
+node_modules/
+.local/
+dist/
+coverage/
+*.log
+*.tgz
+*.zip
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+/video/
+benchmarks/.cache/
+benchmarks/runs/
+benchmarks/.venv*/

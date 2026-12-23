@@ -1,0 +1,51 @@
+# Local changes in this fork (0.8.27)
+
+This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)) is a modified fork of upstream [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** (MIT; the original `LICENSE` and copyright notice are kept). It is published only on GitHub Releases and is not published to npm.
+
+## 1. Compaction tier `tier`
+
+- `context_compact` accepts an optional `tier`: `light` (deep, 8%) / `standard` (16%) / `heavy` (light, 24%). Chinese aliases `深压` / `标准` / `浅压` are accepted too (implemented in `normalizeCompactTier` in `lib/compact-tier.js`; invalid values return `invalid`).
+- Stored per session in `sessionState.compactTier` (also mirrored on `session.__weaveCompactTier`) and reused by later compactions.
+- Overrides retention: when the resolved policy has no explicit `retainTokens`, `engine._resolvePolicy(agent)` overrides `retainRatio` with the tier ratio (default tier is `standard`, 16%).
+- Automatic compaction follows the tier too: the budget selection and cache comparison (key / prev) in `lib/engine/routing-budget.js` include the tier.
+- Relation to the three Settings presets (Balanced, Cost Control, Fast Long-Horizon): the built-in presets do not change `retainRatio`, so they do not conflict with the tier; only a preset that explicitly sets `retainTokens` overrides the tier.
+- The tier naming and ratios follow the existing `dsh-context-pilot` plugin ([y123546/dsh-context-pilot](https://github.com/y123546/dsh-context-pilot)).
+
+## 2. `keepFrom` anchor
+
+- `context_compact` accepts an optional `keepFrom`: a verbatim substring from the current conversation; the newest matching message becomes the anchor, only messages before it are compacted, and everything after it is kept as is.
+- Tool pairing: the end of the range before the anchor walks back via `toolPairingBalancedBefore` so tool-call/result pairs are never split.
+- Skip instead of compacting past the anchor: with no checkpoint the result is `skipped` (`skipReason: keep-from-needs-checkpoint`); when the anchor is too early or no compactable range exists it returns `keep-from-too-early`; with an anchor set, no full fallback is taken.
+
+## 3. `choice` is required on `context_compact`
+
+- `choice` is mandatory: `files` (with a `files` array of workspace files to re-inject after compaction) or `skip` (compact without re-injecting); without `choice` nothing runs.
+
+## 4. Tier decision card
+
+- New `installTierDecisionCard` in `lib/context-truth.js`: once context occupancy reaches 20%, each turn's system prompt carries a "压缩档位决策卡" (compaction-tier decision card).
+- It shows: current occupancy (`quantize` + `percentOf`, 5% steps; used/window via `formatTokens`), the active tier, the three tier options, and the call reminder (must pass `choice`).
+- Tier lookup order: `session.__weaveCompactTier` -> `engine.sessionState.read` -> live engines' `sessionState` -> default state store; hidden when `proactiveEnabled: false`.
+
+## 5. Auto fallback to full compaction when incremental is blocked
+
+- When the incremental range is unavailable (e.g. `retired-prefix`, `no-cache-preserving-range`), we fall back to the non-incremental path allowed inside an open turn (`proactive=true, strictIncremental=false, busyAlreadyHeld=true`), rewriting the old checkpoint and committing.
+- Fixes the earlier failure where the fallback used the manual (`proactive=false`) path and was rejected with `busy` because the turn was still open; the receipt names the fallback reason.
+
+## 6. Merged `dsh-context-truth`
+
+- Copied `lib/index.js` of [`deepseekv41flash/dsh-context-truth`](https://github.com/deepseekv41flash/dsh-context-truth) (v0.2.0, MIT) into `lib/context-truth.js`, dropping the `@deepseek-ai/schemastery` `Config` schema (`export const Config = undefined`).
+- Keeps the original features: the per-turn real context-occupancy line and the summary stale-claim filter (`readOccupancy` / `render` / `patchCompactionInstruction` / `patchCompactionRequest`, etc.).
+- Adds the tier decision card from section 4.
+- With Weave enabled you no longer need to install `dsh-context-truth` separately; installing both duplicates the occupancy line.
+
+## Credits and references
+
+- Upstream: `NightFrost42/dsh-compaction-weave` (MIT) v0.8.26 — the rest of the code and docs.
+- Merged code: `deepseekv41flash/dsh-context-truth` (MIT) v0.2.0 `lib/index.js` (occupancy line and stale-claim filter), including its original comments.
+- Tier naming and ratios: `dsh-context-pilot` (`y123546/dsh-context-pilot`).
+
+## Tests run for this fork
+
+- `node test/proactive.mjs` (19 checks, 0 failures, including the new `keep-from-without-checkpoint-is-skipped` and `keep-from-seq-zero-is-not-treated-as-absent`), plus `phase-a-reinject-focus-hooks.mjs`, `phase1-redaction-schema-reinject.mjs`, `tools-image-meta.mjs`, `smoke.mjs` — all exit 0.
+- The full benchmark and release-verification numbers elsewhere in the docs come from upstream `v0.8.26`; this fork did not re-run the full benchmark suite.
