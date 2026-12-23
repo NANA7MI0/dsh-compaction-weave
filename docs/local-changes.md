@@ -1,6 +1,14 @@
-# 本仓库的改动（0.8.27）
+# 本仓库的改动（0.8.27–0.8.28）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.28 的修复：同一条消息内部的退役决定不再挡增量
+
+- 问题：保留区里存在 cancelled / superseded 的源时，增量压缩判 `retired-prefix` 并回退全量；长用户消息内部前后句子的自我重复（`by` 等于同一个 `seq`）也会命中，于是每次压缩都只能全量重写。
+- 改法：`lib/cache-policy.js` 的 `selectCachePreservingRange` 里 `retired` 过滤追加 `d.by !== d.seq`，同一条消息内部的取消与自我取代都不再算「旧检查点携带的退役源」。
+- 检查点写入保持原样（`memory-policy.js` 的 `memoryDecisionsForSource` 不改），跨代的退役记录与防护保留；只是判据端忽略 `by===seq` 的决定。
+- 测试：`test/phase0-v070-foundations.mjs` 新增 2.3b（同消息自我取代不挡增量、且检查点仍保留该决定）与 2.3c（同消息取消不挡增量）。
+- 另：`scripts/check.mjs` 的 engines 断言改为本仓库的 `>=0.3.0-rc.2 <0.4.0-0`；补上 `.github/workflows/release.yml`（文档链接指向它）；文档里的安装包示例版本号更新到 0.8.28。
 
 ## 1. 压缩档位 `tier`
 

@@ -11,7 +11,7 @@ import {
   buildSpanCheckpointWithMetadata,
   generateValidatedPrecomputedSpan,
 } from '../lib/engine/parallel-fold.js';
-import { memorySourceRefs } from '../lib/memory-policy.js';
+import { memorySourceRefs, memoryDecisionsForSource } from '../lib/memory-policy.js';
 import { approxTokens, blocksToText } from '../lib/meter.js';
 import { buildCompactionInstruction } from '../lib/prompt.js';
 import { EN_V2_SECTION_TITLES } from '../lib/validate.js';
@@ -455,6 +455,87 @@ await test('task2-cache-policy-all-five-rejection-reasons-and-metrics', async ()
     assert.ok(Number.isFinite(endEv.candidateTokens));
     assert.ok(Number.isFinite(endEv.expectedCheckpointTokens));
     assert.ok(Number.isFinite(endEv.savingNeededTokens));
+  }
+
+  // 2.3b 同一条消息内部的自我取代（by===seq）只是去重，不算退役源，不挡增量
+  {
+    const h = createHarness({
+      cacheMaxCheckpoints: 4,
+      cacheMinSavingsTokens: 4096,
+      retainTokens: 100,
+      maxTokens: 128,
+      preserveRecentUserTokens: 128,
+      minimumReductionRatio: 0.1,
+    });
+    h.addMessage('system', 'Stable system.');
+    const orig = h.addMessage('user', [
+      { type: 'text', text: 'port=8123. Keep notes.' },
+      { type: 'text', text: 'port=8128.' },
+    ]);
+    const origMsg = {
+      seq: orig.seq,
+      text: 'port=8123. Keep notes.\nport=8128.',
+      blocks: [{ type: 'text', text: 'port=8123. Keep notes.' }, { type: 'text', text: 'port=8128.' }],
+    };
+    h.addCheckpoint('Stable checkpoint.', [orig.seq], {
+      memorySources: memorySourceRefs([origMsg], h.session),
+      preserved: [],
+    });
+    h.addMessage('assistant', 'Detailed evidence trace. '.repeat(2600));
+    h.addMessage('user', 'Tail check details for retain window. '.repeat(25));
+    const sel = selectSessionMemory(h.session, h.surface.nodes, { maxMessages: Infinity, maxTokens: Infinity });
+    assert.ok(
+      sel.decisions.some((d) => d.reason === 'superseded' && d.by === d.seq),
+      'fixture must produce a same-seq superseded decision',
+    );
+    const written = memoryDecisionsForSource(sel.decisions, h.session);
+    assert.ok(
+      written.some((d) => d.reason === 'superseded' && d.by === d.seq),
+      'same-seq superseded decision must stay in checkpoint memoryDecisions',
+    );
+    const m = h.ctx.tokenMeter.measure();
+    const { res, endEv } = collectTrace(() =>
+      selectCachePreservingRange(h.session, m, 100, h.engine.config, m.totalTokens - 4096),
+    );
+    assert.ok(res, `same-seq superseded must not block incremental range, got ${endEv?.reason}`);
+  }
+
+  // 2.3c 同一条消息内部的取消（cancelled 且 by===seq）同样不算退役源，不挡增量
+  {
+    const h = createHarness({
+      cacheMaxCheckpoints: 4,
+      cacheMinSavingsTokens: 4096,
+      retainTokens: 100,
+      maxTokens: 128,
+      preserveRecentUserTokens: 128,
+      minimumReductionRatio: 0.1,
+    });
+    h.addMessage('system', 'Stable system.');
+    const orig = h.addMessage('user', [
+      { type: 'text', text: 'port=8123.' },
+      { type: 'text', text: '取消 port=8123' },
+    ]);
+    const origMsg = {
+      seq: orig.seq,
+      text: 'port=8123.\n取消 port=8123',
+      blocks: [{ type: 'text', text: 'port=8123.' }, { type: 'text', text: '取消 port=8123' }],
+    };
+    h.addCheckpoint('Stable checkpoint.', [orig.seq], {
+      memorySources: memorySourceRefs([origMsg], h.session),
+      preserved: [],
+    });
+    h.addMessage('assistant', 'Detailed evidence trace. '.repeat(2600));
+    h.addMessage('user', 'Tail check details for retain window. '.repeat(25));
+    const sel = selectSessionMemory(h.session, h.surface.nodes, { maxMessages: Infinity, maxTokens: Infinity });
+    assert.ok(
+      sel.decisions.some((d) => d.reason === 'cancelled' && d.by === d.seq),
+      'fixture must produce a same-seq cancelled decision',
+    );
+    const m = h.ctx.tokenMeter.measure();
+    const { res, endEv } = collectTrace(() =>
+      selectCachePreservingRange(h.session, m, 100, h.engine.config, m.totalTokens - 4096),
+    );
+    assert.ok(res, `same-seq cancelled must not block incremental range, got ${endEv?.reason}`);
   }
 
   // 2.4 unbalanced (checkpoint sits inside an open tool-call/result pair so post-checkpoint start is unbalanced)

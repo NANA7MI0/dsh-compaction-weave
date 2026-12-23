@@ -1,6 +1,13 @@
-# Local changes in this fork (0.8.27)
+# Local changes in this fork (0.8.27–0.8.28)
 
 This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)) is a modified fork of upstream [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** (MIT; the original `LICENSE` and copyright notice are kept). It is published only on GitHub Releases and is not published to npm.
+
+## 0.8.28 fix: retired decisions inside one message no longer block incremental compaction
+
+- Problem: a cancelled / superseded source in the retained prefix made incremental compaction return `retired-prefix` and fall back to a full rewrite; self-repetition of sentences inside one long user message (`by` equals the same `seq`) also matched, so every compaction was a full rewrite.
+- Fix: in `selectCachePreservingRange` (`lib/cache-policy.js`), the `retired` filter now also skips `d.by === d.seq`; cancellations and supersessions within one message are no longer treated as retired sources carried by an old checkpoint.
+- Checkpoint writing is unchanged (`memoryDecisionsForSource` in `memory-policy.js`): cross-generation retirement records stay; only the selector ignores `by===seq` decisions.
+- Tests: `test/phase0-v070-foundations.mjs` adds 2.3b (same-message supersession does not block, decision still stored) and 2.3c (same-message cancellation does not block).
 
 ## 1. Compaction tier `tier`
 

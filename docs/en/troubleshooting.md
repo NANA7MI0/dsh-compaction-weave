@@ -102,7 +102,7 @@ For a command-line profile, stop the profile before upgrading from npm or a loca
 
 ```bash
 dsh plugin --profile web add dsh-compaction-weave
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.26.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.28.tgz
 dsh plugin --profile web remove dsh-compaction-weave
 ```
 
