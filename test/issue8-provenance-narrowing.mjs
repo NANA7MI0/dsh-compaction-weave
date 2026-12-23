@@ -196,6 +196,22 @@ await test('comma-splitting-respects-backticks-and-conditionals', () => {
 
 // [ARCHIVED v0.8.0 Step 2 A1: 747aad15 colloquial change/set provenance cases moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
+await test('pending-wait-user-consent-is-not-an-approval-claim', () => {
+  const userMessages = [mkUser(57044, '报告问题不要直接修')];
+  // 「等用户同意再动手」是待定，不是声称已获同意，不得被当成无来源授权拦下
+  assert.deepEqual(
+    auditInstructionProvenance({
+      userMessages,
+      summaryText: '用户 seq 57044：报告问题不要直接修 → 先说明判断与建议，等用户同意再动手。',
+    }),
+    [],
+  );
+  // 真正声称已同意（没有授权来源）仍要拦住
+  const still = auditInstructionProvenance({ userMessages, summaryText: '用户已同意执行。' });
+  assert.equal(still.length, 1);
+  assert.equal(still[0].reason, 'provenance');
+});
+
 const passed = results.filter((r) => r.pass).length;
 const failed = results.filter((r) => !r.pass).length;
 console.log(JSON.stringify({ passed, failed, results }, null, 2));
