@@ -9,7 +9,7 @@
 [简体中文](README.md) · [English](README.en.md)
 
 [![Release](https://img.shields.io/github/v/release/NANA7MI0/dsh-compaction-weave?style=flat-square&color=5865F2)](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.1%20%3C1.0.0--0-4D6BFE?style=flat-square)](docs/configuration.md)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.1%20%3C0.4.0--0-4D6BFE?style=flat-square)](docs/configuration.md)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524.9-339933?style=flat-square&logo=node.js&logoColor=white)](docs/development.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
 [![Languages](https://img.shields.io/badge/docs-%E4%B8%AD%E6%96%87%20%7C%20English-0F766E?style=flat-square)](README.en.md)
@@ -66,7 +66,7 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.30.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.30.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
 
 > **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.30`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
@@ -229,6 +229,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.30.tgz
 | [AI 助手与记忆插件集成速查](docs/ai-reference.md) | [AI assistant & memory plugin quick-reference](docs/en/ai-reference.md) — 遇到第三方记忆注入误判或让 AI 代查配置时优先看这篇 |
 | [压缩原理与示意图](docs/principles.md) | [Compaction principles](docs/en/principles.md) |
 | [代码导航](docs/architecture.md) | [Architecture](docs/en/architecture.md) |
+| [架构与改动指南](docs/dev-architecture.md) | [Architecture & change guide](docs/en/dev-architecture.md) |
 | [提交问题与日志脱敏](docs/feedback.md) | [Reporting & redaction](docs/en/feedback.md) |
 | [故障排查](docs/troubleshooting.md) | [Troubleshooting](docs/en/troubleshooting.md) |
 | [测试记录](docs/testing.md) | [Testing](docs/en/testing.md) |

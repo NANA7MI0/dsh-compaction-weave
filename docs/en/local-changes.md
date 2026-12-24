@@ -8,6 +8,15 @@ This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/d
 - Fix: in `selectCachePreservingRange` (`lib/cache-policy.js`), the `retired` filter now also skips `d.by === d.seq`; cancellations and supersessions within one message are no longer treated as retired sources carried by an old checkpoint.
 - Checkpoint writing is unchanged (`memoryDecisionsForSource` in `memory-policy.js`): cross-generation retirement records stay; only the selector ignores `by===seq` decisions.
 - Tests: `test/phase0-v070-foundations.mjs` adds 2.3b (same-message supersession does not block, decision still stored) and 2.3c (same-message cancellation does not block).
+- Also: the engines assertion in `scripts/check.mjs` matches `package.json`'s `engines.dsh` (currently `>=0.2.2-rc.1 <0.4.0-0`, see below); `.github/workflows/release.yml` was added (documentation links point to it); install example versions in the docs were bumped to 0.8.28.
+
+## DSH 0.2.2-rc.5 support, architecture and change guide
+
+- `engines.dsh` in `package.json` changes from `>=0.3.0-rc.2 <0.4.0-0` to `>=0.2.2-rc.1 <0.4.0-0`: the host evaluates ranges with `semver.satisfies(version, range, { includePrerelease: true })`, so `0.2.2-rc.5` now satisfies the declaration; the upper bound stays `<0.4.0-0`.
+- The `scripts/check.mjs` engines assertion follows; the host matrix in `.github/workflows/ci.yml` and `release.yml` gains `0.2.2-rc.5`, so host integration covers `0.2.2-rc.1`, `0.2.2-rc.3` and `0.2.2-rc.5`.
+- The compatibility range and CI version list are synced across the README badges/text, `docs/development.md`, `docs/troubleshooting.md` and their English versions.
+- New contributor-facing document `docs/dev-architecture.md` (English: `docs/en/dev-architecture.md`), linked from both README doc tables: layers and modules, compaction data flow, cross-layer contracts, what to touch for each change, what to run after a change, structural traps and the documentation map.
+- Context-occupancy reminders: below 50%, each of the 20% / 40% milestones is now reminded only when occupancy rises across it, so a fall no longer emits a spurious reminder; the rest of the cadence (silent at 50%, every 5 points above 50%, every assembly at or above 75%) is unchanged (`lib/context-truth.js`, with regression cases in `test/occupancy-projection.mjs`).
 
 ## 1. Compaction tier `tier`
 

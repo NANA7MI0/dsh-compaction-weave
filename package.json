@@ -18,7 +18,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+    "dsh": ">=0.2.2-rc.1 <0.4.0-0"
   },
   "exports": {
     ".": "./lib/bundle-index.mjs",

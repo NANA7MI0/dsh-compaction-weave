@@ -9,7 +9,7 @@ A context-compaction plugin for DeepSeek Harness that keeps long conversations f
 [简体中文](README.md) · [English](README.en.md)
 
 [![Release](https://img.shields.io/github/v/release/NANA7MI0/dsh-compaction-weave?style=flat-square&color=5865F2)](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.1%20%3C1.0.0--0-4D6BFE?style=flat-square)](docs/en/configuration.md)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.1%20%3C0.4.0--0-4D6BFE?style=flat-square)](docs/en/configuration.md)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524.9-339933?style=flat-square&logo=node.js&logoColor=white)](docs/en/development.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
 [![Languages](https://img.shields.io/badge/docs-English%20%7C%20%E4%B8%AD%E6%96%87-0F766E?style=flat-square)](README.md)
@@ -66,7 +66,7 @@ When context reaches the trigger threshold, resumes after idle time, or receives
 > - **Mixed-engine issues are not accepted**: Any error, broken `/compact` command, or context anomaly caused by enabling multiple compaction plugins together, failing to **fully restart DSH** to clear leftover in-memory hooks and local proxy listeners, or mixing Weave with a third-party preset's built-in compaction engine will not be accepted.
 > - Existing legacy sessions can be backed up and safely converted afterwards via `/compact migrate` after switching back to single-engine Weave and restarting DSH.
 
-Supports **DeepSeek Harness `>=0.2.2-rc.1 <1.0.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). This fork is published only on [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest): download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.30.tgz` and install it from there. **This fork is not published to npm**; the `dsh-compaction-weave` package on npm is upstream and does not contain these changes.
+Supports **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). This fork is published only on [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest): download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.30.tgz` and install it from there. **This fork is not published to npm**; the `dsh-compaction-weave` package on npm is upstream and does not contain these changes.
 
 > **Upgrade notice (`0.7.0 / 0.7.1` -> `0.8.30`)**: If an in-place update fails in Plugin Manager, disable and uninstall the older Weave version -> fully restart DSH -> install `0.8.30`. Starting in `0.7.2`, Weave ships self-contained single-file runtime bundles (`bundle-index.mjs` / `bundle-engine.mjs`) to prevent HMR submodule cache mismatches on future in-place upgrades.
 
@@ -229,6 +229,7 @@ If you encounter an error, an unexpected summary rejection, or missing context a
 | [AI assistant & memory plugin quick-reference](docs/en/ai-reference.md) | [AI 助手与记忆插件集成速查](docs/ai-reference.md) — read this first when triaging third-party memory injection false positives or asking an AI assistant to inspect config |
 | [Compaction principles & diagrams](docs/en/principles.md) | [压缩原理与示意图](docs/principles.md) |
 | [Architecture](docs/en/architecture.md) | [代码导航](docs/architecture.md) |
+| [Architecture & change guide](docs/en/dev-architecture.md) | [架构与改动指南](docs/dev-architecture.md) |
 | [Reporting & redaction](docs/en/feedback.md) | [提交问题与日志脱敏](docs/feedback.md) |
 | [Troubleshooting](docs/en/troubleshooting.md) | [故障排查](docs/troubleshooting.md) |
 | [Testing](docs/en/testing.md) | [测试记录](docs/testing.md) |

@@ -112,6 +112,32 @@ await test('quiet at or below 50%, one emit per 5% step between 50% and 75%', ()
   assert.equal(shouldEmitOccupancy(session, step(), 700000, 1000000), true);
 });
 
+await test('early milestones: one emit at 20% and one at 40%, then quiet below 50%', () => {
+  const session = sessionWith();
+  const step = () => ({});
+  assert.equal(shouldEmitOccupancy(session, step(), 100000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 199000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 200000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 250000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 399000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 400000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 450000, 1000000), false);
+  // 回落再升不重复提醒
+  assert.equal(shouldEmitOccupancy(session, step(), 300000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 410000, 1000000), false);
+});
+
+await test('falling from above 50% into the early zone does not emit 20/40', () => {
+  const session = sessionWith();
+  const step = () => ({});
+  assert.equal(shouldEmitOccupancy(session, step(), 600000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 800000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 350000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 310000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 410000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 450000, 1000000), false);
+});
+
 await test('at or above 75% every assembly emits', () => {
   const session = sessionWith();
   assert.equal(shouldEmitOccupancy(session, {}, 750000, 1000000), true);

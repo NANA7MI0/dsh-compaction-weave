@@ -8,7 +8,15 @@
 - 改法：`lib/cache-policy.js` 的 `selectCachePreservingRange` 里 `retired` 过滤追加 `d.by !== d.seq`，同一条消息内部的取消与自我取代都不再算「旧检查点携带的退役源」。
 - 检查点写入保持原样（`memory-policy.js` 的 `memoryDecisionsForSource` 不改），跨代的退役记录与防护保留；只是判据端忽略 `by===seq` 的决定。
 - 测试：`test/phase0-v070-foundations.mjs` 新增 2.3b（同消息自我取代不挡增量、且检查点仍保留该决定）与 2.3c（同消息取消不挡增量）。
-- 另：`scripts/check.mjs` 的 engines 断言改为本仓库的 `>=0.3.0-rc.2 <0.4.0-0`；补上 `.github/workflows/release.yml`（文档链接指向它）；文档里的安装包示例版本号更新到 0.8.28。
+- 另：`scripts/check.mjs` 的 engines 断言与 `package.json` 的 `engines.dsh` 保持同步（当前为 `>=0.2.2-rc.1 <0.4.0-0`，见下节）；补上 `.github/workflows/release.yml`（文档链接指向它）；文档里的安装包示例版本号更新到 0.8.28。
+
+## 0.2.2-rc.5 适配、架构与改动指南
+
+- `package.json` 的 `engines.dsh` 由 `>=0.3.0-rc.2 <0.4.0-0` 改为 `>=0.2.2-rc.1 <0.4.0-0`：宿主按 `semver.satisfies(版本, 范围, { includePrerelease: true })` 判定，`0.2.2-rc.5` 现在满足声明；上限保持 `<0.4.0-0`。
+- `scripts/check.mjs` 的 engines 断言同步；`.github/workflows/ci.yml` 与 `release.yml` 的宿主矩阵加入 `0.2.2-rc.5`，宿主集成跑 `0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5` 三版。
+- README 徽章/正文、`docs/development.md`、`docs/troubleshooting.md` 及英文版里的兼容范围与 CI 版本列表同步。
+- 新增开发向文档 `docs/dev-architecture.md`（英文 `docs/en/dev-architecture.md`），并在 README 文档表格两处挂链；内容为分层与模块、压缩数据流、跨层契约、改 X 要碰哪些文件、改完必跑、结构性坑与文档分工。
+- 上下文占用提醒：低于 50% 时只在占用**上升**跨过 20% / 40% 时各提醒一次，回落不再误发；50% 静默、55% 起每跨 5 个百分点一次、≥75% 每次装配的规则不变（`lib/context-truth.js`，`test/occupancy-projection.mjs` 补了回落用例）。
 
 ## 1. 压缩档位 `tier`
 
@@ -51,7 +59,7 @@
 
 - `readOccupancy` 先读引擎会话面板用的同一份数字（`contextPressure` 投影；按 `usage-projection.ts` 的 wire.view 公式从宿主状态复算 `pressureTokens + surfaceTokens - sampledSurfaceTokens`，无采样时退回 `pressureTokens`；窗口取投影的 `contextWindow`）；投影没有数字时才退回 `tokenMeter.measure` / `requestContext`。
 - 每轮组装都会重试读投影；连续 3 次读不到就不再拿自算读数顶替，注入行按「读不到」渲染；读到一次即清零。读取异常时也不再沿用上一次的旧文本。
-- 注入节奏（按窗口占用百分比）：≤50% 不输出；50%–75% 每跨 5 个百分点输出一次（55%、60%、…）；≥75% 每次装配都输出，并附「马上到强制压缩线（80%）」提醒。压缩档位决策卡与占用行同一节奏，≤50% 一起隐藏。
+- 注入节奏（按窗口占用百分比）：<50% 时只在占用上升跨过 20% / 40% 时各提醒一次（回落不提醒）；恰好 50% 静默；50%–75% 每跨 5 个百分点输出一次（55%、60%、…）；≥75% 每次装配都输出，并附「马上到强制压缩线（80%）」提醒。压缩档位决策卡与占用行共用同一判定（`shouldEmitOccupancy`，卡门槛 `minRatio = 0.2`），同进同退。
 - `thresholdRatio` 默认从 0.7 改为 0.8，与 weave 引擎默认一致（此前注入行引用 70% 的折叠点，实际是 80%）。
 - 原因：`meter.measure` 在压缩后可能沿用压缩前的 provider 用量或走估算，注入数字会在 50K / 700K 之间跳，与面板显示（如 101K / 1M）对不上。
 - 显示不再按 5% 步长取整：占用、窗口剩余、距阈值都直接显示投影的真实读数（文本随读数变化，读数变就重注入一次）。
