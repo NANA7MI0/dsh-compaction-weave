@@ -1,4 +1,4 @@
-# Local changes in this fork (0.8.27–0.8.28)
+# Local changes in this fork (0.8.27–0.8.31)
 
 This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)) is a modified fork of upstream [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** (MIT; the original `LICENSE` and copyright notice are kept). It is published only on GitHub Releases and is not published to npm.
 
@@ -10,7 +10,7 @@ This repository ([`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/d
 - Tests: `test/phase0-v070-foundations.mjs` adds 2.3b (same-message supersession does not block, decision still stored) and 2.3c (same-message cancellation does not block).
 - Also: the engines assertion in `scripts/check.mjs` matches `package.json`'s `engines.dsh` (currently `>=0.2.2-rc.1 <0.4.0-0`, see below); `.github/workflows/release.yml` was added (documentation links point to it); install example versions in the docs were bumped to 0.8.28.
 
-## DSH 0.2.2-rc.5 support, architecture and change guide
+## 0.8.31 DSH 0.2.2-rc.5 support, architecture and change guide
 
 - `engines.dsh` in `package.json` changes from `>=0.3.0-rc.2 <0.4.0-0` to `>=0.2.2-rc.1 <0.4.0-0`: the host evaluates ranges with `semver.satisfies(version, range, { includePrerelease: true })`, so `0.2.2-rc.5` now satisfies the declaration; the upper bound stays `<0.4.0-0`.
 - The `scripts/check.mjs` engines assertion follows; the host matrix in `.github/workflows/ci.yml` and `release.yml` gains `0.2.2-rc.5`, so host integration covers `0.2.2-rc.1`, `0.2.2-rc.3` and `0.2.2-rc.5`.

@@ -1,5 +1,19 @@
 # 更新记录
 
+## [0.8.31] - 2026-12-24
+
+### 修复
+
+- 上下文占用低于 50% 后，从高处回落时还会重复弹出 20% / 40% 的占用提醒。
+
+### 兼容
+
+- 在 DSH 0.2.2-rc.5 上安装时被判定为不兼容、装不上。
+
+### 新增
+
+- 新增开发向「架构与改动指南」文档：[docs/dev-architecture.md](docs/dev-architecture.md) / [docs/en/dev-architecture.md](docs/en/dev-architecture.md)。
+
 ## [0.8.30] - 2026-12-24
 
 ### 修复

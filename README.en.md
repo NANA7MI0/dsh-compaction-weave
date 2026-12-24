@@ -30,7 +30,7 @@ Incremental compaction · Requirement retention · History lookup · Audit check
 
 > **About this repository**: This is [`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave), a modified fork of [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** (MIT license and the original `LICENSE` copyright notice are kept). This fork is **not published to npm**; install it from the `.tgz` in [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest).
 
-## Changes in this fork (0.8.30)
+## Changes in this fork (0.8.31)
 
 Compared with upstream 0.8.26 (details in [docs/en/local-changes.md](docs/en/local-changes.md) and [CHANGELOG](CHANGELOG.md)):
 
@@ -43,7 +43,7 @@ Compared with upstream 0.8.26 (details in [docs/en/local-changes.md](docs/en/loc
 
 ## Why Weave?
 
-Long sessions accumulate tool outputs, logs, superseded plans, and repeated discussion. Out of the box in `v0.8.30`, DSH Compaction Weave runs a **hysteretic tiered compaction strategy**—first shrinking oversized older tool outputs, idempotent read-only commands, and unsigned reasoning blocks with zero LLM calls (while sparing the sole/newest unread open-turn recall output under high-threshold regimes), pre-warming read-only snapshots at `≥ 90%` capacity with **`sessionMemoryMode: 'jit'` enabled by default**, then compiling a **compact v2 4-section checkpoint** via `checkpoint-compile.js` (deterministically engine-filled `## 4` verbatim user anchors, bidirectional support for legacy v1 9-section checkpoints, zero-text reasoning self-healing, and conditional tool isolation), enforced by **A1 slim deterministic redlines + instant verbatim pinning** with lossless `zstd` archiving and stratified `queries[]` / `chronological` BM25F lookup:
+Long sessions accumulate tool outputs, logs, superseded plans, and repeated discussion. Out of the box in `v0.8.31`, DSH Compaction Weave runs a **hysteretic tiered compaction strategy**—first shrinking oversized older tool outputs, idempotent read-only commands, and unsigned reasoning blocks with zero LLM calls (while sparing the sole/newest unread open-turn recall output under high-threshold regimes), pre-warming read-only snapshots at `≥ 90%` capacity with **`sessionMemoryMode: 'jit'` enabled by default**, then compiling a **compact v2 4-section checkpoint** via `checkpoint-compile.js` (deterministically engine-filled `## 4` verbatim user anchors, bidirectional support for legacy v1 9-section checkpoints, zero-text reasoning self-healing, and conditional tool isolation), enforced by **A1 slim deterministic redlines + instant verbatim pinning** with lossless `zstd` archiving and stratified `queries[]` / `chronological` BM25F lookup:
 
 - **Frontier across both extreme small-window and 100K regimes**: Ranked **#1 ★ Frontier (Quality Leader)** on both models in small-window `full` (7 arms / `15` suites)—GPT **`100.00%` zero failures**, `86.63%` Pooled Acc / **`101.71%`** Ret. / `$13.84` (vs `dsh-basic`: `ΔAcc +34.64 pp`, Cost **`-20.8%`**) and DeepSeek **`99.52%`**, `78.12%` / **`97.29%`** Ret. / E2E **`-36.0%`**; and **`100.00%` (70/70) zero-failure `★ Frontier (Balanced)`** on both models in 100K `long-100k` (8 arms)—GPT `81.43% / 92.79% Ret / R=5.12× / $29.98` (**-3.4% vs uncompressed**, E2E **`-21.1%`**) and DeepSeek `78.43% / 98.76% Ret / R=5.23×` (E2E **`-49.0%`**).
 - **Compact v2 compile, A1 deterministic audit & isolation**: Retires `audit-verifier.js` (and `auditSemanticVerifier`) and trims bloated prose regexes by >72% into high-signal machine redlines (boolean `key=val`, CLI `--flag`, exact scalars/units, hard polarity flips, and `[seq N]` provenance), isolates external references via host channels and XML wrappers, strips sensitive paths and redacts secrets before re-injecting workspace files, and supports Settings UI governance for `windowFallback` / `windowProviderMap` (`provider/*` wildcards + `missing-window` observability) plus `160k` / `48`-message wave caps on 1M migrations.
@@ -66,17 +66,17 @@ When context reaches the trigger threshold, resumes after idle time, or receives
 > - **Mixed-engine issues are not accepted**: Any error, broken `/compact` command, or context anomaly caused by enabling multiple compaction plugins together, failing to **fully restart DSH** to clear leftover in-memory hooks and local proxy listeners, or mixing Weave with a third-party preset's built-in compaction engine will not be accepted.
 > - Existing legacy sessions can be backed up and safely converted afterwards via `/compact migrate` after switching back to single-engine Weave and restarting DSH.
 
-Supports **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). This fork is published only on [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest): download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.30.tgz` and install it from there. **This fork is not published to npm**; the `dsh-compaction-weave` package on npm is upstream and does not contain these changes.
+Supports **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`** (verified across multiple host releases and Desktop RPC setups on **Node.js 24.9+**). This fork is published only on [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest): download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.31.tgz` and install it from there. **This fork is not published to npm**; the `dsh-compaction-weave` package on npm is upstream and does not contain these changes.
 
-> **Upgrade notice (`0.7.0 / 0.7.1` -> `0.8.30`)**: If an in-place update fails in Plugin Manager, disable and uninstall the older Weave version -> fully restart DSH -> install `0.8.30`. Starting in `0.7.2`, Weave ships self-contained single-file runtime bundles (`bundle-index.mjs` / `bundle-engine.mjs`) to prevent HMR submodule cache mismatches on future in-place upgrades.
+> **Upgrade notice (`0.7.0 / 0.7.1` -> `0.8.31`)**: If an in-place update fails in Plugin Manager, disable and uninstall the older Weave version -> fully restart DSH -> install `0.8.31`. Starting in `0.7.2`, Weave ships self-contained single-file runtime bundles (`bundle-index.mjs` / `bundle-engine.mjs`) to prevent HMR submodule cache mismatches on future in-place upgrades.
 
 ### Desktop
 
 - **Manual offline `.tgz` install / upgrade** (this fork is not on npm and has no plugin-market package):
-  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.30.tgz` from [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest).
+  1. Download `dsh-compaction-weave.tgz` or `dsh-compaction-weave-0.8.31.tgz` from [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest).
   2. When upgrading, uninstall the old Weave version on the **Plugins** page first (your archives and settings in the isolated plugin storage stay intact); skip this on a fresh install.
-  3. Open **Plugins → Add plugin**, enter the absolute path to the archive (for example `C:/Downloads/dsh-compaction-weave-0.8.30.tgz`), install, and enable.
-  4. **Restart DSH**, and confirm the plugin version shows `0.8.30` on the plugin details page. Run `/weave-status` in the target session to check its Weave binding and automatic compaction setting without starting compaction or calling a model.
+  3. Open **Plugins → Add plugin**, enter the absolute path to the archive (for example `C:/Downloads/dsh-compaction-weave-0.8.31.tgz`), install, and enable.
+  4. **Restart DSH**, and confirm the plugin version shows `0.8.31` on the plugin details page. Run `/weave-status` in the target session to check its Weave binding and automatic compaction setting without starting compaction or calling a model.
 
 
 ### Command line
@@ -84,7 +84,7 @@ Supports **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`** (verified across multiple 
 Stop the target profile, then install or upgrade from the release tarball. This fork is not on npm; pass a local `.tgz` path:
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.30.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.31.tgz
 ```
 
 Replace `web` with your command-line profile name and restart that profile afterwards. Desktop users should follow the plugin manager steps above.
@@ -133,7 +133,7 @@ Three hot-savable experience presets (**Balanced** with `jit` single pre-warm at
 
 ## Tests and verification
 
-> Note: the test and benchmark results in this section come from the upstream `NightFrost42/dsh-compaction-weave` `v0.8.26` release verification and open benchmarks; the `0.8.30` changes in this fork did not re-run the full benchmark suite.
+> Note: the test and benchmark results in this section come from the upstream `NightFrost42/dsh-compaction-weave` `v0.8.26` release verification and open benchmarks; the `0.8.31` changes in this fork did not re-run the full benchmark suite.
 
 `v0.8.26` passed [release checks](docs/en/testing.md) across 414 source files and 95 non-client ESM modules with zero cycles. **All 2,095 offline checks passed in 136 suites.** Including 11 host suites, DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1`, `0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.4` passed 2,241, 2,241, 2,242, 2,242, 2,242 and 2,242 checks respectively across 147 suites each.
 
@@ -225,7 +225,7 @@ If you encounter an error, an unexpected summary rejection, or missing context a
 | English | 简体中文 |
 | --- | --- |
 | [Configuration](docs/en/configuration.md) | [配置指南](docs/configuration.md) |
-| [Local changes in this fork (0.8.30)](docs/en/local-changes.md) | [本仓库改动说明（0.8.30）](docs/local-changes.md) |
+| [Local changes in this fork (0.8.31)](docs/en/local-changes.md) | [本仓库改动说明（0.8.31）](docs/local-changes.md) |
 | [AI assistant & memory plugin quick-reference](docs/en/ai-reference.md) | [AI 助手与记忆插件集成速查](docs/ai-reference.md) — read this first when triaging third-party memory injection false positives or asking an AI assistant to inspect config |
 | [Compaction principles & diagrams](docs/en/principles.md) | [压缩原理与示意图](docs/principles.md) |
 | [Architecture](docs/en/architecture.md) | [代码导航](docs/architecture.md) |

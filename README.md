@@ -30,7 +30,7 @@
 
 > **本仓库来源**：本仓库是 [`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)，基于 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改而来（沿用 MIT 许可证与原 `LICENSE` 版权声明）。本仓库未发布到 npm，请通过 [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 的 `.tgz` 安装。
 
-## 本仓库的改动（0.8.30）
+## 本仓库的改动（0.8.31）
 
 相对上游 0.8.26，本仓库的改动（详见 [docs/local-changes.md](docs/local-changes.md) 与 [CHANGELOG](CHANGELOG.md)）：
 
@@ -43,7 +43,7 @@
 
 ## 用途与能力
 
-长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.30` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先在 Stage-1 无需调用模型即可折叠旧的大体积工具输出、只读命令与无签名推理轨迹（并在高阈值工况下保护当前未闭合轮次唯一/最新未读回查结果），在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节；支持同模型大思考自愈与条件性工具隔离），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 与精确分层的 `chronological` 时间序精准回查：
+长对话会逐步积累工具输出、日志、旧方案和重复讨论。在 `v0.8.31` 默认配置下，DSH Compaction Weave 采用**滞回分层整理策略**——先在 Stage-1 无需调用模型即可折叠旧的大体积工具输出、只读命令与无签名推理轨迹（并在高阈值工况下保护当前未闭合轮次唯一/最新未读回查结果），在 ≥90% 高水位间隙自动启用默认 **`jit` 步末预热**；不够时通过 `checkpoint-compile` 生成**紧凑 v2 四节检查点**（`## 4` 由引擎确定性填入近期用户原话，同时双向兼容存量 v1 九节；支持同模型大思考自愈与条件性工具隔离），配合 **A1 确定性审计红线与瞬时 Pin 兜底**守住有效约束，并把被替换的原始消息与附件完整写入本地 `zstd` 归档，支持 BM25F 批量 `queries[]` 与精确分层的 `chronological` 时间序精准回查：
 
 - **双工况强悍表现与缓存友好**：极限小窗 `full`（7 臂 / `15` 题库）双模型双夺 **#1 ★ Frontier (质量领先)**——GPT **`100.00%` 零失败**、池化均分 `86.63%` / 保持率 **`101.71%`** / 总费 `$13.84`（vs `dsh-basic` `ΔAcc +34.64 pp`、成本 **`-20.8%`**），DeepSeek **`99.52%`**、池化均分 `78.12%` / 保持率 **`97.29%`** / 端到端 **`-36.0%`**；**100K 大窗 `long-100k`（8 臂 / `70` 串联长链）双模型 `100.00%`（70/70）零失败获 `★ Frontier (均衡)`**——GPT `81.43% / 92.79% Ret / R=5.12× / $29.98`（**-3.4% vs 裸跑**，E2E **`-21.1%`**），DeepSeek `78.43% / 98.76% Ret / R=5.23×`（E2E **`-49.0%`**）。
 - **紧凑 v2 四节编译、A1 确定性审计与来源隔离**：彻底移除 `audit-verifier.js` 额外 LLM 二审与臃肿散文正则，收敛为高信噪比机器级红线（布尔开关、`--flag`、精确标量/单位、硬极性与 `[seq N]` 溯源）；依据宿主通道与 XML 标签隔离外部参考，在重读近期工作区文件前自动剔除敏感路径并脱敏凭据；超长历史支持基于设置页可视化配置的 `windowFallback` / `windowProviderMap`（含 `provider/*` 与 `missing-window` 可观测）锁窗及 `160k` 波次封顶。
@@ -66,17 +66,17 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.30.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.31.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
 
-> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.30`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
+> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.31`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
 ### 桌面端
 
 - **通过离线 `.tgz` 手动安装 / 升级**（本仓库未发 npm，也没有插件市场包）：
-  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.30.tgz`。
+  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.31.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.30.tgz`），完成安装并启用。
-  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.30`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.31.tgz`），完成安装并启用。
+  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.31`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
 
 
 ### 命令行
@@ -84,7 +84,7 @@
 停止目标 profile 后执行安装或覆盖升级。本仓库未发布到 npm，请用 Release 里的 `.tgz` 本地路径安装：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.30.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.31.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -133,7 +133,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.30.tgz
 
 ## 测试与验证
 
-> 说明：本节的测试与基准数据来自上游 `NightFrost42/dsh-compaction-weave` 的 `v0.8.26` 发版验证与开放基准；本仓库 `0.8.30` 的改动没有重跑全套基准。
+> 说明：本节的测试与基准数据来自上游 `NightFrost42/dsh-compaction-weave` 的 `v0.8.26` 发版验证与开放基准；本仓库 `0.8.31` 的改动没有重跑全套基准。
 
 `v0.8.26` 通过[发版验证](docs/testing.md)，覆盖 414 个源文件、95 个非客户端 ESM 模块，依赖图 0 环。**136 套离线回归共 2,095 项全部通过**。计入 11 套宿主集成测试后，DSH `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.4` 各运行 147 套，分别通过 2,241、2,241、2,242、2,242、2,242、2,242 项。
 
@@ -225,7 +225,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.30.tgz
 | 简体中文 | English |
 | --- | --- |
 | [配置指南](docs/configuration.md) | [Configuration](docs/en/configuration.md) |
-| [本仓库改动说明（0.8.30）](docs/local-changes.md) | [Local changes in this fork (0.8.30)](docs/en/local-changes.md) |
+| [本仓库改动说明（0.8.31）](docs/local-changes.md) | [Local changes in this fork (0.8.31)](docs/en/local-changes.md) |
 | [AI 助手与记忆插件集成速查](docs/ai-reference.md) | [AI assistant & memory plugin quick-reference](docs/en/ai-reference.md) — 遇到第三方记忆注入误判或让 AI 代查配置时优先看这篇 |
 | [压缩原理与示意图](docs/principles.md) | [Compaction principles](docs/en/principles.md) |
 | [代码导航](docs/architecture.md) | [Architecture](docs/en/architecture.md) |

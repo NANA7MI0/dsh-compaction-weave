@@ -1,4 +1,4 @@
-# 本仓库的改动（0.8.27–0.8.28）
+# 本仓库的改动（0.8.27–0.8.31）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
 
@@ -10,7 +10,7 @@
 - 测试：`test/phase0-v070-foundations.mjs` 新增 2.3b（同消息自我取代不挡增量、且检查点仍保留该决定）与 2.3c（同消息取消不挡增量）。
 - 另：`scripts/check.mjs` 的 engines 断言与 `package.json` 的 `engines.dsh` 保持同步（当前为 `>=0.2.2-rc.1 <0.4.0-0`，见下节）；补上 `.github/workflows/release.yml`（文档链接指向它）；文档里的安装包示例版本号更新到 0.8.28。
 
-## 0.2.2-rc.5 适配、架构与改动指南
+## 0.8.31 的 0.2.2-rc.5 适配、架构与改动指南
 
 - `package.json` 的 `engines.dsh` 由 `>=0.3.0-rc.2 <0.4.0-0` 改为 `>=0.2.2-rc.1 <0.4.0-0`：宿主按 `semver.satisfies(版本, 范围, { includePrerelease: true })` 判定，`0.2.2-rc.5` 现在满足声明；上限保持 `<0.4.0-0`。
 - `scripts/check.mjs` 的 engines 断言同步；`.github/workflows/ci.yml` 与 `release.yml` 的宿主矩阵加入 `0.2.2-rc.5`，宿主集成跑 `0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5` 三版。
