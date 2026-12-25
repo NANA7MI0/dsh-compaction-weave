@@ -1,6 +1,5 @@
 # 提交问题与日志脱敏
 
-[简体中文](feedback.md) · [English](en/feedback.md)
 
 在 [GitHub Issues](https://github.com/NightFrost42/dsh-compaction-weave/issues/new/choose) 选择中文或英文模板，写明问题现象、触发步骤与预期表现即可提交。**日志附件完全可选**：附上当次操作对应的诊断日志通常能减少来回确认、更快定位原因；如果不便分享日志，直接提交文字描述同样有效。
 

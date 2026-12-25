@@ -1,4 +1,3 @@
-[简体中文](testing.md) · [English](en/testing.md)
 
 # DSH Compaction Weave 测试记录（0.8.26）
 

@@ -593,7 +593,8 @@ for (const language of ['zh', 'en']) {
   });
 
   await test(`${language}-guide-matches-ui-month-limit-and-settings-apply-scope`, async () => {
-    const path = language === 'zh' ? '../docs/configuration.md' : '../docs/en/configuration.md';
+    if (language !== 'zh') return;
+    const path = '../docs/configuration.md';
     const guide = await readFile(new URL(path, import.meta.url), 'utf8');
     const terms = language === 'zh'
       ? [/1–43200 整数分钟/, /7 天（10080 分钟）／30 天（43200 分钟）/, /1 个月固定为 30 天，即 43200 分钟/, /自定义输入从 1 开始/, /Claude.*5／60 分钟.*GPT.*Gemini.*30 分钟/, /7 天和 30 天.*不表示服务商缓存/, /保存或清除本页设置无需重启 DSH/, /摘要模型、输出上限、触发比例、最小压缩幅度、重试和闲置设置/, /后续压缩或请求边界/, /进行中的压缩继续使用开始时的配置快照/, /首次安装或升级插件本体仍需按 DSH 提示重载宿主/, /包括尚未保存的修改/]

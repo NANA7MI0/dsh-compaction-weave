@@ -46,7 +46,7 @@
 | 摘要与接续 | `summary.js` `summary-budget.js` `summary-config.js` `summary-progress.js` `summary-retry.js` `summary-timeout.js` `continuation*.js` `session-memory.js` `stage-trace.js` | 摘要提示词与请求、预算规划、设置存取、分页接续、重试与超时、`jit` 预热 |
 | 压缩前减重 | `observation-mask.js` `microcompact.js` `snip.js` `context-collapse.js` `persisted-output.js` `tool-preview.js` `image-budget.js` `attachments.js` | Stage-1 非报错工具输出归档折叠、闲置/急救 0-LLM 压缩、溢出拦截、图片与附件预算 |
 | 检查点与审计 | `checkpoint-compile.js` `checkpoint-source.js` `audit.js` `audit/*`（6 层）`audit-fallback.js` `audit-reject.js` `memory-policy.js` `source-refs.js` `instruction-source.js` `source-provenance.js` `reference-input.js` `work-report.js` `progress-facts.js` | v2 检查点编译与版本身份、确定性红线审计、要求生命周期与来源坐标、通道隔离、工作报告与结构化进度 |
-| 注入与每轮提示 | `context-truth.js` `prompt.js` | 上下文占用行、摘要假话过滤、压缩档位决策卡、系统提示注入节奏 |
+| 注入与每轮提示 | `context-truth.js` `prompt.js` `reasoning-offload.js` `reasoning-index.js` | 上下文占用行、摘要假话过滤、压缩档位决策卡、系统提示注入节奏 |
 | 工具与历史 | `tools.js` `proactive.js` `command-compact.js` `command-heartbeat.js` `history.js` `history-search.js` `history-source.js` `idle-compaction.js` | `history_search` / `history_read` 回查、`context_compact` 工具、`/compact` 命令、zstd 归档与 BM25F 检索 |
 | 存储与状态 | `transaction-host.js` `transaction.js` `journal.js` `state.js` `session-backup.js` `disk-liveness.js` `atomic-replace.js` `storage-path.js` `redact.js` `failure-diagnostics.js` `file-reinject.js` `foreign-fold.js` `bili-conflict.js` | 原子事务与宿主指纹、并发锁、会话备份、诊断、脱敏、压缩后文件重注入、第三方折叠迁移 |
 | 客户端与设置 | `client.js` `settings-schema.js` `runtime-report.js` | 单文件 Web 设置页与对话进度卡片、设置元数据单一来源 |
@@ -71,7 +71,7 @@
 | 契约 | 涉及位置 | 说明 |
 |---|---|---|
 | 源码 ↔ bundle | 任意 `lib/**/*.js` ↔ `lib/bundle-index.mjs`、`lib/bundle-engine.mjs`、`scripts/build-bundles.mjs`、`scripts/check.mjs` | 改源码必须重建 bundle；`check.mjs` 校验 bundle 文件头的 `sourceSha256` 与源码一致；版本号通过 `__WEAVE_BUILD_VERSION__` 编进 bundle，改版本号也要重建 |
-| 包声明 ↔ 断言 ↔ 文档 | `package.json` 的 `engines.dsh` ↔ `scripts/check.mjs` 的 `pkg.engines.dsh` 断言 ↔ README 徽章/正文、`docs/development.md`、`docs/troubleshooting.md` 及英文版 | 宿主用 `semver.satisfies(版本, 范围, { includePrerelease: true })` 判定 `engines.dsh`，预发布版本也参与匹配；范围改了三处必须同步，`check.mjs` 会抓不一致 |
+| 包声明 ↔ 断言 ↔ 文档 | `package.json` 的 `engines.dsh` ↔ `scripts/check.mjs` 的 `pkg.engines.dsh` 断言 ↔ README 徽章/正文、`docs/development.md`、`docs/troubleshooting.md` | 宿主用 `semver.satisfies(版本, 范围, { includePrerelease: true })` 判定 `engines.dsh`，预发布版本也参与匹配；范围改了三处必须同步，`check.mjs` 会抓不一致 |
 | 双入口共享态 | `lib/engine/shared.js`（`Symbol.for("dsh-compaction-weave.sharedState.v1")`）、`lib/state.js` / `lib/session-memory.js`（`Symbol.for("dsh-compaction-weave.activeLockTokens")`） | bundle 主入口与引擎入口在同一进程里是两个副本，模块级变量不共享，跨入口状态必须走 `globalThis` 槽 |
 | 会话级档位 | `lib/compact-tier.js` ↔ `proactive.js` ↔ `engine.js` 的 `_compactTierForSession` ↔ `state.js` 的 `sessionState.compactTier` ↔ `context-truth.js` 决策卡 | 写入两处：`session.__weaveCompactTier` 与 `sessionState.compactTier`；读取顺序是会话属性 → 运行中引擎 → 默认状态存储 |
 | 占用节奏与阈值 | `lib/context-truth.js` 的 `shouldEmitOccupancy` ↔ `config.js` 的 `thresholdRatio`（默认 0.8）↔ `test/occupancy-projection.mjs` | 占用行与决策卡共用同一判定 `shouldEmitOccupancy`：`<50%` 只在上升跨过 20% / 40% 时各提醒一次（回落不提醒）；`50%` 静默；`>50%` 每跨 5 个百分点一次；`≥75%` 每次装配都提醒；决策卡 `minRatio = 0.2`，与占用行同进同退 |
@@ -85,7 +85,7 @@
 
 | 想改什么 | 先看/必改 | 验收 |
 |---|---|---|
-| 配置项 | `config.js`（归一化与裁剪）、`settings-schema.js`（元数据）、`summary-config.js`（读写与预设）、`client.js`（渲染文案）、`locale/*.json`、`docs/configuration.md` 与英文版 | `node scripts/check.mjs`；`node scripts/test.mjs`（设置相关套件） |
+| 配置项 | `config.js`（归一化与裁剪）、`settings-schema.js`（元数据）、`summary-config.js`（读写与预设）、`client.js`（渲染文案）、`locale/*.json`、`docs/configuration.md` | `node scripts/check.mjs`；`node scripts/test.mjs`（设置相关套件） |
 | `context_compact` 参数或提示语 | `proactive.js`（工具 schema 与 `ProactiveCompaction` 状态机）、`context-truth.js`（决策卡文案）、`docs/configuration.md` | `test/proactive*.mjs` 与 `test/occupancy-projection.mjs` |
 | 上下文占用提醒 / 决策卡 | `lib/context-truth.js`（`shouldEmitOccupancy`、`readOccupancy`、`installTierDecisionCard`）、`test/occupancy-projection.mjs` | 专项测试 + 重建 bundle + `node scripts/check.mjs` |
 | 摘要提示词 / 预算 / 重试 | `summary.js`、`summary-budget.js`、`summary-config.js`、`summary-retry.js`、`region.js` | 对应 `test/summary*.mjs`、`test/continuation*.mjs` |
@@ -93,10 +93,10 @@
 | 检查点模板 | `checkpoint-compile.js`、`memory-policy.js`、`source-refs.js`、`summary.js`（v2 四节） | `test/checkpoint-*.mjs`、`test/phase1-v070-experience.mjs` |
 | 归档 / 回查 | `history.js`、`history-search.js`、`storage-path.js`、`tools.js` | `test/archive-zstd-governance.mjs`、`test/history-search-bm25f.mjs` |
 | 事务 / 恢复 | `transaction.js`、`transaction-host.js`、`engine/recovery.js`、`journal.js`、`session-backup.js`、`test/integration/*` | 宿主集成：`node scripts/test.mjs --host-modules <DSH 的 node_modules>` |
-| 宿主版本适配 | `package.json` 的 `engines.dsh`、`scripts/check.mjs` 断言、`.github/workflows/ci.yml` 与 `release.yml` 的 `matrix.dsh`、`docs/development.md` 与英文版、`docs/troubleshooting.md` 与英文版、`README*.md` 兼容声明 | `node scripts/check.mjs`；CI 矩阵会装对应 `@deepseek-ai/*@版本` 跑宿主集成 |
+| 宿主版本适配 | `package.json` 的 `engines.dsh`、`scripts/check.mjs` 断言、`.github/workflows/ci.yml` 与 `release.yml` 的 `matrix.dsh`、`docs/development.md`、`docs/troubleshooting.md`、`README.md` 兼容声明 | `node scripts/check.mjs`；CI 矩阵会装对应 `@deepseek-ai/*@版本` 跑宿主集成 |
 | 版本号与发版 | `package.json` 的 `version`、`CHANGELOG.md`、重建 bundle、文档里的 `dsh-compaction-weave-<版本>.tgz` 示例（`check.mjs` 会比对非 CHANGELOG 文档里的示例版本） | `node scripts/check.mjs`、`node scripts/test.mjs`、`npm run pack:release` |
 | 客户端设置页 | `client.js`（单文件、无外部 ESM 导入、无 `setInterval`）、`settings-schema.js`、`locale/*.json` | `node --check lib/client.js`、`test/client-progress.mjs`、`test/focus-and-settings.mjs` |
-| 文档 | 中文 `docs/*.md` 与 `docs/en/*.md` 成对；README 文档表格逐行对应 | `node scripts/check.mjs`（相对链接存在性） |
+| 文档 | 中文 `docs/*.md`；README 文档表格逐行对应 | `node scripts/check.mjs`（相对链接存在性） |
 
 ## 6. 改完必跑
 
@@ -104,7 +104,7 @@
 node --check <改过的 .js>
 node scripts/build-bundles.mjs      # 改了任何 lib/ 源码都必须重建
 node scripts/check.mjs             # 语法、JSON、包入口、文档链接、版本、敏感串、bundle SHA-256、0 环 DAG
-node scripts/test.mjs              # 全量离线回归（137 套）
+node scripts/test.mjs              # 全量离线回归（139 套）
 node scripts/test.mjs --host-modules <DSH 的 node_modules>   # 宿主集成（test/integration 11 套）
 npm run pack:release               # 发版前：生成 tgz / 源码包 / SHA256SUMS / manifest.json
 ```
@@ -119,7 +119,7 @@ npm run pack:release               # 发版前：生成 tgz / 源码包 / SHA256
 4. **`scripts/check.mjs` 强制 0 环 ESM DAG**：`lib/` 非客户端模块之间不允许循环依赖，新 import 前先看指向方向（基础层不反向依赖上层）。
 5. **`client.js` 是单文件独立模块**：不允许外部 ESM 导入，也不允许 `setInterval`；设置元数据与文案放在 `settings-schema.js` 与 `locale/*.json`。
 6. **宿主兼容范围三处会不一致**：`package.json`、`scripts/check.mjs` 断言、文档（中英）必须一起改；宿主按 `semver.satisfies(..., { includePrerelease: true })` 判定，预发布版本（如 `0.2.2-rc.5`）也要写进范围下限与 CI 矩阵。
-7. **`docs/` 双语成对**：新增或改名文档要同步 `docs/en/` 与 README 两处文档表格；`check.mjs` 会报相对链接断链。
+7. **文档只写中文**：新增或改名文档只改 `docs/` 与 README 文档表格；`check.mjs` 会报相对链接断链。
 8. **版本号会进 bundle**：`scripts/build-bundles.mjs` 把 `__WEAVE_BUILD_VERSION__` 编进产物；升版本号后不重建 bundle，产物里仍是旧版本。
 9. **测试基线有 1 条已知失败**：离线全量 `unit/phase1-v070-experience.mjs` 的「task5-proactive-skips-cleanly-on-unavailable-incremental-even-above-25pct-growth」自 `0.8.27` 基线（`cebd5ed`）起就失败，`0.8.28` 与当前工作区同样失败（期望 `skipped` 实得 `compacted`），与占用提醒等改动无关；看全量结果时按套件定位，不要把它当成自己改出来的回归。
 10. **初始化加载时不要用 `fs` 同步读插件清单之外的东西**：`failure-diagnostics.js` 的 `SUPPORTED_DSH_VERSION` 与 `version.js` 只读自己的 `package.json`，缺文件时降级为 `null`，避免更新半写状态拖垮加载。
@@ -129,16 +129,16 @@ npm run pack:release               # 发版前：生成 tgz / 源码包 / SHA256
 
 | 文档 | 写什么 |
 |---|---|
-| `README.md` / `README.en.md` | 安装、升级、快速上手、文档索引 |
-| `docs/architecture.md` / `docs/en/architecture.md` | 工作原理与代码导航（使用者向） |
+| `README.md` | 安装、升级、快速上手、文档索引 |
+| `docs/architecture.md` | 工作原理与代码导航（使用者向） |
 | `docs/dev-architecture.md`（本页） | 架构与改动指南（接手者向）：分层、数据流、跨层契约、改哪、坑 |
-| `docs/development.md` / `docs/en/development.md` | 环境、命令、目录、构建与发布顺序 |
-| `docs/configuration.md` / `docs/en/configuration.md` | 配置项与设置页说明 |
-| `docs/principles.md` / `docs/en/principles.md` | 压缩原理详解与保证边界 |
-| `docs/testing.md` / `docs/en/testing.md` | 测试记录与历史数据 |
-| `docs/troubleshooting.md` / `docs/en/troubleshooting.md` | 排障与诊断 |
-| `docs/local-changes.md` / `docs/en/local-changes.md` | 本 fork 相对上游的改动 |
-| `docs/ai-reference.md` / `docs/en/ai-reference.md` | 给 AI 助手与第三方记忆插件的速查 |
+| `docs/development.md` | 环境、命令、目录、构建与发布顺序 |
+| `docs/configuration.md` | 配置项与设置页说明 |
+| `docs/principles.md` | 压缩原理详解与保证边界 |
+| `docs/testing.md` | 测试记录与历史数据 |
+| `docs/troubleshooting.md` | 排障与诊断 |
+| `docs/local-changes.md` | 本 fork 相对上游的改动 |
+| `docs/ai-reference.md` | 给 AI 助手与第三方记忆插件的速查 |
 | `CHANGELOG.md` | 面向用户的版本更新日志 |
 
-改代码时同步对应文档；中英文成对提交。
+改代码时同步对应文档。

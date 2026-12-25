@@ -16,7 +16,6 @@ export const sourceEntries=[
   'package.json',
   'cordis.patch.yml',
   'README.md',
-  'README.en.md',
   'CHANGELOG.md',
   'LICENSE',
   '.gitignore',

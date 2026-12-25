@@ -1,6 +1,5 @@
 # AI 助手与第三方记忆插件集成速查
 
-[简体中文](ai-reference.md) · [English](en/ai-reference.md)
 
 本文档随 `dsh-compaction-weave` npm 包一并分发，专供会话中的排查 AI（用 `read_file` 一次读全）与第三方记忆 / 桥接插件开发者使用，目标是在 `CONSTRAINT_LOST`、`CONSTRAINT_POLARITY_LOST` 与 `provenance` 报错排查中实现**零猜测、零误配**。
 

@@ -56,4 +56,4 @@ Material to process:
 
 </details>
 
-See [Reporting issues and redacting logs](https://github.com/NightFrost42/dsh-compaction-weave/blob/main/docs/en/feedback.md).
+See [Reporting issues and redacting logs](https://github.com/NightFrost42/dsh-compaction-weave/blob/main/docs/feedback.md).

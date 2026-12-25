@@ -799,7 +799,6 @@ for (const language of ['zh', 'en']) {
 
 await test('docs-document-all-12-phase-c-keys-opt-in-fuse-watermark-and-ttl-gate-without-memory-cmd-or-hooks', async () => {
   const zhDoc = await readFile(new URL('../docs/configuration.md', import.meta.url), 'utf8');
-  const enDoc = await readFile(new URL('../docs/en/configuration.md', import.meta.url), 'utf8');
 
   const phaseCKeys = [
     'sessionMemoryEnabled',
@@ -817,7 +816,6 @@ await test('docs-document-all-12-phase-c-keys-opt-in-fuse-watermark-and-ttl-gate
   ];
   for (const key of phaseCKeys) {
     assert.match(zhDoc, new RegExp(`\`${key}\``), `docs/configuration.md missing ${key}`);
-    assert.match(enDoc, new RegExp(`\`${key}\``), `docs/en/configuration.md missing ${key}`);
   }
 
   // Highlight default jit (90%, opt-out via off/cost-control), billing fuse, watermark/tail-preservation, expired-TTL cache-safe gating
@@ -827,17 +825,10 @@ await test('docs-document-all-12-phase-c-keys-opt-in-fuse-watermark-and-ttl-gate
   assert.match(zhDoc, /coveredThroughSeq.*水印/);
   assert.match(zhDoc, /过期 TTL 缓存安全门控.*idleCompactionMinutes.*Microcompact.*绝不触发/s);
 
-  assert.match(enDoc, /`sessionMemoryMode`.*'jit'/s);
-  assert.match(enDoc, /Enabled by default in.*jit.*90%/s);
-  assert.match(enDoc, /billing fuse/);
-  assert.match(enDoc, /coveredThroughSeq.*watermark/);
-  assert.match(enDoc, /expired-TTL cache-safe gating.*idleCompactionMinutes.*Time-Based Microcompact.*NEVER/s);
 
   // Strictly NO `/compact memory` subcommand or shell hooks docs
   assert.doesNotMatch(zhDoc, /\/compact\s+memory/);
-  assert.doesNotMatch(enDoc, /\/compact\s+memory/);
   assert.doesNotMatch(zhDoc, /shell\s+hooks|外部\s*Shell\s*命令钩子/i);
-  assert.doesNotMatch(enDoc, /shell\s+hooks/i);
 });
 
 console.log(JSON.stringify({

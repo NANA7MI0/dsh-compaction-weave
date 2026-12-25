@@ -1,4 +1,3 @@
-[简体中文](principles.md) · [English](en/principles.md)
 
 # DSH Compaction Weave 工作原理（0.8.26）
 

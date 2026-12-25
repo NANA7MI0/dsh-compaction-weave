@@ -13,7 +13,7 @@ assert.equal(pkg.license,'MIT');
 assert.equal(pkg.engines.dsh,'>=0.2.2-rc.1 <0.4.0-0');
 assert.equal(pkg.engines.node,'>=24.9.0');
 assert.match(pkg.version,/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/);
-assert.deepEqual(pkg.files,['lib','locale','cordis.patch.yml','README.md','README.en.md','LICENSE','CHANGELOG.md','docs']);
+assert.deepEqual(pkg.files,['lib','locale','cordis.patch.yml','README.md','LICENSE','CHANGELOG.md','docs']);
 assert.equal(pkg.dsh.bundle.patch,'./cordis.patch.yml');
 for(const entry of Object.values(pkg.exports)) {
   if(entry.includes('*'))assert.ok(fs.existsSync(path.join(projectRoot,path.dirname(entry))));

@@ -1,6 +1,5 @@
 # 配置指南
 
-[简体中文](configuration.md) · [English](en/configuration.md)
 
 > 本仓库（`NANA7MI0/dsh-compaction-weave` 0.8.27）相对上游 0.8.26 的改动（压缩档位 `tier`、`keepFrom` 锚点、决策卡、`dsh-context-truth` 整合等）见 [本仓库改动说明](local-changes.md)。
 
@@ -20,7 +19,7 @@
 
 存在多份备份时，可在空闲且没有开放轮次时切换查看并复制路径。SQLite 快照仅供导出。切换查看不会执行还原，也不会使旧 JSONL 备份获得覆盖 SQLite 会话的能力。
 
-启用历史工具与主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个工具定义合计 **2,696 字符 / 674 DSH tokens**（实际计费与硬上限仍以目标模型分词器为准，BPE 计数随分词器而异）。摘要预算采用启发式估算：`summaryCjkTokensPerChar` 默认 `0.75`，ASCII 约 `0.25` token/字符。当 `summarizationProvider`/`summarizationModel` 处于「跟随当前会话模型」状态时，设置页会展示轻量摘要模型推荐提示条：主对话使用高推理或无前缀缓存的中转路由时建议改选独立轻量模型降本提速，官方直连高缓存命中路由可保持跟随。
+另有一个设置与历史查询工具 `reasoning_offload`（`action: status | set | list | read`：`status`/`set` 查改 `enabled` 与 `keepTurns`；`list` 按会话列出被剥离的历史思考元数据（seq、时间、轮次、字符数；只统计最后一个压缩检查点之后、仍在当前请求范围内的思考（按用户轮保留：最近 keepTurns 个用户轮整轮保留，更早的轮标为剥离；中途插话、终止后的追话不算新轮）；可用 `sessionId` 查别的对话，`last` 限条数，`refresh` 重建索引）；`read` 按 `seq` 读取某条思考原文（可配 `sessionId`、`maxChars`）），与下面这些工具分开计开销。启用历史工具与主动压缩时，`history_list`、`history_read`、`history_search`、`context_compact` 四个工具定义合计 **2,696 字符 / 674 DSH tokens**（实际计费与硬上限仍以目标模型分词器为准，BPE 计数随分词器而异）。摘要预算采用启发式估算：`summaryCjkTokensPerChar` 默认 `0.75`，ASCII 约 `0.25` token/字符。当 `summarizationProvider`/`summarizationModel` 处于「跟随当前会话模型」状态时，设置页会展示轻量摘要模型推荐提示条：主对话使用高推理或无前缀缓存的中转路由时建议改选独立轻量模型降本提速，官方直连高缓存命中路由可保持跟随。
 
 | 设置 | 配置字段 | 默认值 | 可设置范围 |
 | --- | --- | --- | --- |
@@ -58,7 +57,7 @@
 
 供应商和模型一起选择或一起清空（输出上限 `maxTokens` 也可在不覆盖供应商/模型时独立保存生效）。点击“清除（跟随会话模型）”会清除模型覆盖及其独立输出上限，同时保存页面当前的触发比例、最小压缩幅度、重试、并发、推理力度、CJK 预算权重、闲置时间、审计拦截与覆盖率范围/耗尽兜底策略、熔断后策略、工作区文件重注入、归档/图片阈值、尾部溢出、第一级归档存根掩码、闲置轻压缩、最后兜底急救裁剪（Snip）以及已修改的会话记忆／过期窗口折叠参数，包括尚未保存的修改。
 
-**保存或清除本页设置无需重启 DSH。** 摘要模型、输出上限、触发比例、最小压缩幅度、重试和闲置设置（以及并发数、推理力度、`summaryCjkTokensPerChar`、`auditBlockOnLoss`、`auditCoverageScope`、`auditExhaustionPolicy`、`pressureBreakerAction`、`postCompactReinjectEnabled`、`postCompactReinjectExcludeGlobs`、`postCompactReinjectWorkspaceOverrides`、`persistedOutputEnabled`、`observationMaskingEnabled`、`microcompactEnabled`、`snipEnabled`、`sessionMemoryMode`、`sessionMemoryEnabled`、`sessionMemoryMaxCallsPerSession`、`contextCollapseEnabled`、`archiveWarnBytes`、`maxVisibleAttachmentBytes`、`maxVisibleImages`、`windowFallback`、`windowProviderMap`、`manualRetainRatio` 与 `manualRetainTokens`），均从后续压缩或请求边界热生效（`extraReferencePrefixes` 与 `auditProvenanceBlock` 通过插件配置生效）。进行中的压缩继续使用开始时的配置快照，直到本次操作结束。
+**保存或清除本页设置无需重启 DSH。** 摘要模型、输出上限、触发比例、最小压缩幅度、重试和闲置设置（以及并发数、推理力度、`summaryCjkTokensPerChar`、`auditBlockOnLoss`、`auditCoverageScope`、`auditExhaustionPolicy`、`pressureBreakerAction`、`postCompactReinjectEnabled`、`postCompactReinjectExcludeGlobs`、`postCompactReinjectWorkspaceOverrides`、`persistedOutputEnabled`、`reasoningOffloadEnabled`、`reasoningOffloadKeepTurns`、`observationMaskingEnabled`、`microcompactEnabled`、`snipEnabled`、`sessionMemoryMode`、`sessionMemoryEnabled`、`sessionMemoryMaxCallsPerSession`、`contextCollapseEnabled`、`archiveWarnBytes`、`maxVisibleAttachmentBytes`、`maxVisibleImages`、`windowFallback`、`windowProviderMap`、`manualRetainRatio` 与 `manualRetainTokens`），均从后续压缩或请求边界热生效（`extraReferencePrefixes` 与 `auditProvenanceBlock` 通过插件配置生效）。进行中的压缩继续使用开始时的配置快照，直到本次操作结束。
 
 ### 体验预设（3 档快速配置）
 
@@ -170,6 +169,8 @@ Claude 保留 5／60 分钟参考，GPT 保留普通及延长缓存参考，Gemi
 | `cacheMaxCheckpoints` | `4` | 达到此数量后考虑合并摘要 |
 | `cacheMinSavingsTokens` | `4096` | 增量压缩需要释放的最小规模 |
 | `proactiveEnabled` | `true` | 开启模型的 `context_compact` 工具 |
+| `reasoningOffloadEnabled` | `true` | 在发给模型的请求里过滤历史 assistant 的 reasoning 块（默认保留最近 `reasoningOffloadKeepTurns` 个「用户轮」里的思考；同一用户轮里所有步骤的思考都保留，中途插话、手动或意外终止后的追话不算新轮；含带 `thinkingSignature` 的块，仅保留 `redacted` / `encrypted` 块；不改日志，归档仍可回查；设置页与 `reasoning_offload` 工具可开关，热生效） |
+| `reasoningOffloadKeepTurns` | `2` | 保留最近几个「用户轮」的思考不进过滤（`0–10`）：从最后一个开启新轮的用户消息起算，一轮内无论多少步工具调用、多少条 assistant 消息都整轮保留，更早的轮才剥离；中途插话（同一 turn 内后到的用户消息）、手动或意外终止（aborted / interrupted / error / max-tokens / turn 未闭合）后的追话都不算新轮；受保护的 `redacted` / `encrypted` 块始终保留且不占名额；0 表示全部过滤；设置页与 `reasoning_offload` 工具可改，热生效） |
 | `proactiveMinTokens` | `8192` | 主动压缩所需的最小上下文规模 |
 | `proactiveMinGrowthTokens` | `4096` | 再次主动压缩前所需的新内容规模 |
 

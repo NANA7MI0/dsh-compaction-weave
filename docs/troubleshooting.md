@@ -1,6 +1,5 @@
 # 故障排查
 
-[简体中文](troubleshooting.md) · [English](en/troubleshooting.md)
 
 ## 摘要失败时会发生什么
 
@@ -102,7 +101,7 @@
 
 ```bash
 dsh plugin --profile web add dsh-compaction-weave
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.31.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.32.tgz
 dsh plugin --profile web remove dsh-compaction-weave
 ```
 

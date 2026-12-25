@@ -631,7 +631,6 @@ for (const language of ['zh', 'en']) {
 
 await test('docs-document-phase-b-persisted-output-microcompact-and-idle-full-summary', async () => {
   const zhDoc = await readFile(new URL('../docs/configuration.md', import.meta.url), 'utf8');
-  const enDoc = await readFile(new URL('../docs/en/configuration.md', import.meta.url), 'utf8');
 
   const keys = [
     'persistedOutputEnabled',
@@ -648,12 +647,9 @@ await test('docs-document-phase-b-persisted-output-microcompact-and-idle-full-su
   ];
   for (const key of keys) {
     assert.match(zhDoc, new RegExp(`\`${key}\``), `docs/configuration.md missing ${key}`);
-    assert.match(enDoc, new RegExp(`\`${key}\``), `docs/en/configuration.md missing ${key}`);
   }
   assert.match(zhDoc, /Persisted-Output.*尾部.*tool\/result.*0 前缀缓存失效.*isError: true/s);
   assert.match(zhDoc, /Time-Based Microcompact.*idleCompactionMinutes.*0 LLM.*热点工具输出/s);
-  assert.match(enDoc, /Persisted-Output.*unsent tail.*tool\/result.*0 prefix-cache invalidation.*isError: true/s);
-  assert.match(enDoc, /Time-Based Microcompact.*idleCompactionMinutes.*0 LLM calls.*hot tool outputs/s);
 });
 
 console.log(JSON.stringify({

@@ -1582,7 +1582,7 @@ await test('v043-release-version-docs-and-changelog', () => {
   assert.match(changelog, /auditProvenanceBlock/);
   assert.match(changelog, /pressureBreakerAction/);
 
-  for (const rel of ['docs/configuration.md', 'docs/en/configuration.md']) {
+  for (const rel of ['docs/configuration.md']) {
     const text = readFileSync(new URL(rel, rootDir), 'utf8');
     assert.match(text, /extraReferencePrefixes/);
     assert.match(text, /auditProvenanceBlock/);

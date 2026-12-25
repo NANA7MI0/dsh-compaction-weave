@@ -1,6 +1,5 @@
 # 开发与发布
 
-[简体中文](development.md) · [English](en/development.md)
 
 ## 环境
 
@@ -53,7 +52,7 @@ test/                    活动回归测试与样本
   archived-regex/        v0.8.0 物理切除自由散文正则后归档的旧正则与合成词表测试（退出默认运行）
 benchmarks/              旧版内置评测脚手架（不随发布 tarball 分发；完整公开评测库已开源于 agent-compaction-bench）
 scripts/                 测试、静态与 bundle 校验（check.mjs）、单文件打包（build-bundles.mjs）与发布打包工具
-docs/                    中英文配置、原理、架构、测试、排障与评测归档（v0.8.1 双工况 + v0.8.0 / v0.7.1 历史对照）
+docs/                    配置、原理、架构、测试、排障与评测归档（v0.8.1 双工况 + v0.8.0 / v0.7.1 历史对照）
 .github/workflows/       Windows/Linux CI 与自动发版工作流
 cordis.patch.yml         DSH 插件组合包入口
 ```
@@ -100,7 +99,7 @@ GitHub Actions 在 Windows 与 Linux 上使用 Node.js 24 运行离线测试、�
 5. 如需本机手动发布到 npm，发布已验证的 tarball（npm 11+ 对本地相对路径要求保留 `./` 前缀，否则会被误解析为 GitHub `owner/repo` 简写）：
 
 ```bash
-npm publish ./dist/dsh-compaction-weave-0.8.31.tgz --tag latest --access public
+npm publish ./dist/dsh-compaction-weave-0.8.32.tgz --tag latest --access public
 ```
 
 正式版默认发布标签为 `latest`（如需发布预览候选版，则改用预发布版本号并将 `publishConfig.tag` 设为 `next` 或 `hotfix` 等自定义通道）。
