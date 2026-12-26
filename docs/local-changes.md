@@ -1,4 +1,4 @@
-# 本仓库的改动（0.8.27–0.8.33）
+# 本仓库的改动（0.8.27–0.8.34）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
 
@@ -17,6 +17,12 @@
 - README 徽章/正文、`docs/development.md`、`docs/troubleshooting.md` 里的兼容范围与 CI 版本列表同步。
 - 新增开发向文档 `docs/dev-architecture.md`，并在 README 文档表格挂链；内容为分层与模块、压缩数据流、跨层契约、改 X 要碰哪些文件、改完必跑、结构性坑与文档分工。
 - 上下文占用提醒：低于 50% 时只在占用**上升**跨过 20% / 40% 时各提醒一次，回落不再误发；50% 静默、55% 起每跨 5 个百分点一次、≥75% 每次装配的规则不变（`lib/context-truth.js`，`test/occupancy-projection.mjs` 补了回落用例）。
+
+## 0.8.34 压缩后占用读数标「待刷新」
+
+- `lib/context-truth.js` 新增 `postCompactionReadingPending(session)`：从最新 session 事件往回扫（上限 200 条），只取最近一条 `compaction/end`——它带 `error` → 不算；否则看它之后有没有带 `usage.inputTokens` 的 `assistant/message`，没有 → 待刷新。压缩刚结束时 tokenMeter/contextPressure 量的还是压缩前的数（实测 616K 与诊断 before 615992 一致），新 usage 回来才更新。
+- 占用行在 `installContextLine` 的 line() 里：待刷新时输出固定文案（不带数字）「上下文实况：上一次压缩刚完成，占用读数待刷新（要等下一轮请求回来后更新）——此前看到的占用数字是压缩前的，不要当现状。」；从待刷新切回正常时强制发一次（绕过 shouldEmitOccupancy 节流），避免旧文案留在 runtime context 快照里；`installTierDecisionCard` 待刷新时不显示。
+- 测试：`test/occupancy-projection.mjs` 补 7 条用例（待刷新判据、最近一条带 error、成功后又来 error、无 compaction/end、文案 zh/en、line() 状态切换强制 emit）。
 
 ## 0.8.33 历史思考剥离默认关闭
 

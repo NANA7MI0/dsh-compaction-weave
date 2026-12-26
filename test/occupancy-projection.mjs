@@ -153,6 +153,74 @@ await test('same assembly reads the same decision twice', () => {
   assert.equal(shouldEmitOccupancy(session, {}, 600000, 1000000), false);
 });
 
+
+// ── 压缩后占用读数待刷新（0.8.34） ──
+{
+  const { postCompactionReadingPending, renderPending, installContextLine } = internals;
+  const endEvent = (seq, error) => ({ type: 'compaction/end', seq, data: error ? { compactionId: 'c', turn: 1, error } : { compactionId: 'c', turn: 1 } });
+  const asstUsage = (seq, inputTokens) => ({ type: 'assistant/message', seq, data: { usage: { inputTokens } } });
+  const eventSession = (events) => ({
+    get seq() { return events.length },
+    eventAt: (n) => events[n],
+    requestHeader: () => ({ config: { maxTokens: 8192 } }),
+  });
+
+  await test('pending: 最近 compaction/end 之后再没有新 usage → true', () => {
+    const s = eventSession([asstUsage(0, 100), endEvent(1)]);
+    assert.equal(postCompactionReadingPending(s), true);
+  });
+  await test('pending: compaction/end 之后来了带 usage 的 assistant/message → false', () => {
+    const events = [asstUsage(0, 100), endEvent(1)];
+    const s = eventSession(events);
+    assert.equal(postCompactionReadingPending(s), true);
+    events.push(asstUsage(2, 300000));
+    assert.equal(postCompactionReadingPending(s), false);
+  });
+  await test('pending: 压缩后 assistant/message 的 usage inputTokens 为 0（全缓存命中）也算新读数 → false', () => {
+    const events = [asstUsage(0, 100), endEvent(1)];
+    const s = eventSession(events);
+    events.push({ type: 'assistant/message', seq: 2, data: { usage: { inputTokens: 0, cacheReadTokens: 300000, outputTokens: 10 } } });
+    assert.equal(postCompactionReadingPending(s), false);
+  });
+  await test('pending: 最近的 compaction/end 带 error → false', () => {
+    const s = eventSession([asstUsage(0, 100), endEvent(1, 'boom')]);
+    assert.equal(postCompactionReadingPending(s), false);
+  });
+  await test('pending: 成功 compaction/end 后又来一条带 error 的 compaction/end → false（只认最近一条）', () => {
+    const s = eventSession([asstUsage(0, 100), endEvent(1), endEvent(2, 'boom')]);
+    assert.equal(postCompactionReadingPending(s), false);
+  });
+  await test('pending: 没有 compaction/end → false', () => {
+    const s = eventSession([asstUsage(0, 100), asstUsage(1, 200)]);
+    assert.equal(postCompactionReadingPending(s), false);
+  });
+  await test('renderPending: 中文/英文文案标明待刷新与压缩前', () => {
+    const zh = renderPending({ language: 'zh' });
+    const en = renderPending({ language: 'en' });
+    assert.ok(zh.includes('待刷新') && zh.includes('压缩前'), zh);
+    assert.ok(en.includes('pending') && en.includes('pre-compaction'), en);
+  });
+  await test('line(): 压缩后吐待刷新文本；新 usage 回来后恢复真实读数（不走节流）', () => {
+    const events = [asstUsage(0, 100), endEvent(1)];
+    const session = eventSession(events);
+    const state = { pressureTokens: 700000, surfaceTokens: 0, sampledSurfaceTokens: 0, contextWindow: 1000000 };
+    let captured;
+    const ctx = {
+      systemPrompt: { variable: (name, fn) => { captured = fn }, context: () => {} },
+      get: (k) => projectionsCtx(state).get(k),
+      tokenMeter: { measure: () => ({ totalTokens: 700000 }) },
+      logger: { info() {} },
+    };
+    installContextLine(ctx, () => resolveOptions({ language: 'zh' }), { meter: () => ctx.tokenMeter });
+    const line = captured;
+    const a = line({ agent: { session } });
+    assert.ok(typeof a === 'string' && a.includes('待刷新'), a);
+    events.push(asstUsage(2, 300000));
+    const b = line({ agent: { session } });
+    assert.ok(typeof b === 'string' && !b.includes('待刷新') && b.includes('上下文实况（宿主实测）'), b);
+  });
+}
+
 console.log(
   JSON.stringify(
     {
