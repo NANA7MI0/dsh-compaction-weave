@@ -1,4 +1,4 @@
-# 本仓库的改动（0.8.27–0.8.32）
+# 本仓库的改动（0.8.27–0.8.33）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
 
@@ -18,12 +18,16 @@
 - 新增开发向文档 `docs/dev-architecture.md`，并在 README 文档表格挂链；内容为分层与模块、压缩数据流、跨层契约、改 X 要碰哪些文件、改完必跑、结构性坑与文档分工。
 - 上下文占用提醒：低于 50% 时只在占用**上升**跨过 20% / 40% 时各提醒一次，回落不再误发；50% 静默、55% 起每跨 5 个百分点一次、≥75% 每次装配的规则不变（`lib/context-truth.js`，`test/occupancy-projection.mjs` 补了回落用例）。
 
+## 0.8.33 历史思考剥离默认关闭
+
+- `reasoningOffloadEnabled` 默认值由 `true` 改为 `false`：没改过这项设置时，发给模型的请求不再过滤历史 reasoning 块；设置页「上下文压缩」与 `reasoning_offload` 工具可随时打开，打开后行为与 0.8.32 相同（默认保留最近 2 个用户轮）。
+
 ## 0.8.32 历史思考剥离（请求级过滤）
 
-- 新增 `lib/reasoning-offload.js`：在 host 平面的 `llm` 实例上包 `prepareCall` / `stream`，只改发给 provider 的请求副本——把「更早用户轮」里的 assistant reasoning 块过滤掉（默认保留最近 `reasoningOffloadKeepTurns` 个用户轮，默认 2）。带 `thinkingSignature` 的纯文本思考可剥；`redacted` / `encrypted` 块始终保留。删块时同步裁剪 `source.replayState.blocks` 保持块对齐；不动日志、事件和 session 状态。
+- 新增 `lib/reasoning-offload.js`：在 host 平面的 `llm` 实例上包 `prepareCall` / `stream`，只改发给 provider 的请求副本——把「更早用户轮」里的 assistant reasoning 块过滤掉（打开后保留最近 `reasoningOffloadKeepTurns` 个用户轮，默认 2）。带 `thinkingSignature` 的纯文本思考可剥；`redacted` / `encrypted` 块始终保留。删块时同步裁剪 `source.replayState.blocks` 保持块对齐；不动日志、事件和 session 状态。
 - 轮的定义：只有「上一步已正常答完（助手未带工具调用）后的新用户消息」才开启新轮；同一 turn 内的插话、手动或意外终止（aborted / interrupted / error / max-tokens / turn 未闭合）后的追话不算新轮。请求侧用 session 事件快照 + 实时事件维护权威轮边界（`lib/reasoning-index.js` 的 `applyTurnBoundaryEvent` / `rebuildTurnBoundaryState`，恢复旧会话或插件中途加载时用 `session.snapshotEvents()` 回放），拿不到完整快照时退回消息序列启发式。
 - 新增 `lib/reasoning-index.js`：`reasoning_offload` 工具的 `list` / `read` 能力——流式解压扫描会话日志，只提取 reasoning 元数据（seq、时间、轮次、字符数，不复制正文），索引缓存到 `$DSH_HOME/storages/dsh-compaction-weave/reasoning-index/`，按日志 size/mtime 复用；`read` 按 `seq` 取原文（可限 `maxChars`）。`sessionId` 只接受 `[A-Za-z0-9._-]` 并校验仍在 sessions 根目录内。
-- 设置：`reasoningOffloadEnabled`（默认 `true`）与 `reasoningOffloadKeepTurns`（默认 `2`，0–10）；设置页「上下文压缩」可热保存，`reasoning_offload` 工具可 `status` / `set`；`lib/config.js`、`lib/settings-schema.js`、`lib/summary-config.js` 同步。
+- 设置：`reasoningOffloadEnabled`（0.8.33 起默认 `false`，此前默认 `true`）与 `reasoningOffloadKeepTurns`（默认 `2`，0–10）；设置页「上下文压缩」可热保存，`reasoning_offload` 工具可 `status` / `set`；`lib/config.js`、`lib/settings-schema.js`、`lib/summary-config.js` 同步。
 - 测试：`test/reasoning-offload.mjs`、`test/reasoning-index.mjs`；全量离线回归通过（唯一失败为既有 `unit/phase1-v070-experience.mjs`）。
 - 实测（单个长会话）：请求 reasoning 从 388 块 / 577,932 字符降到 1 块 / 154 字符；provider `totalTokens` 566,180 → 406,650（-159,530，约 -28%）；上下文占用 57% → 41%。
 

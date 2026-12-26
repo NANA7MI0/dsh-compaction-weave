@@ -169,7 +169,7 @@ Claude 保留 5／60 分钟参考，GPT 保留普通及延长缓存参考，Gemi
 | `cacheMaxCheckpoints` | `4` | 达到此数量后考虑合并摘要 |
 | `cacheMinSavingsTokens` | `4096` | 增量压缩需要释放的最小规模 |
 | `proactiveEnabled` | `true` | 开启模型的 `context_compact` 工具 |
-| `reasoningOffloadEnabled` | `true` | 在发给模型的请求里过滤历史 assistant 的 reasoning 块（默认保留最近 `reasoningOffloadKeepTurns` 个「用户轮」里的思考；同一用户轮里所有步骤的思考都保留，中途插话、手动或意外终止后的追话不算新轮；含带 `thinkingSignature` 的块，仅保留 `redacted` / `encrypted` 块；不改日志，归档仍可回查；设置页与 `reasoning_offload` 工具可开关，热生效） |
+| `reasoningOffloadEnabled` | `false` | **默认关闭**。打开后在发给模型的请求里过滤历史 assistant 的 reasoning 块（保留最近 `reasoningOffloadKeepTurns` 个「用户轮」里的思考；同一用户轮里所有步骤的思考都保留，中途插话、手动或意外终止后的追话不算新轮；含带 `thinkingSignature` 的块，仅保留 `redacted` / `encrypted` 块；不改日志，归档仍可回查；设置页与 `reasoning_offload` 工具可开关，热生效） |
 | `reasoningOffloadKeepTurns` | `2` | 保留最近几个「用户轮」的思考不进过滤（`0–10`）：从最后一个开启新轮的用户消息起算，一轮内无论多少步工具调用、多少条 assistant 消息都整轮保留，更早的轮才剥离；中途插话（同一 turn 内后到的用户消息）、手动或意外终止（aborted / interrupted / error / max-tokens / turn 未闭合）后的追话都不算新轮；受保护的 `redacted` / `encrypted` 块始终保留且不占名额；0 表示全部过滤；设置页与 `reasoning_offload` 工具可改，热生效） |
 | `proactiveMinTokens` | `8192` | 主动压缩所需的最小上下文规模 |
 | `proactiveMinGrowthTokens` | `4096` | 再次主动压缩前所需的新内容规模 |

@@ -23,9 +23,10 @@ function makeHostTools() {
   };
 }
 
-await test('config defaults enable reasoning offload with keepTurns=2 and clamp', () => {
+await test('config defaults disable reasoning offload (keepTurns default 2) and clamp', () => {
   const cfg = resolveConfig({}).config;
-  assert.equal(cfg.reasoningOffloadEnabled, true);
+  assert.equal(cfg.reasoningOffloadEnabled, false);
+  assert.equal(resolveConfig({ reasoningOffloadEnabled: true }).config.reasoningOffloadEnabled, true);
   assert.equal(cfg.reasoningOffloadKeepTurns, 2);
   assert.equal(resolveConfig({ reasoningOffloadEnabled: false }).config.reasoningOffloadEnabled, false);
   assert.equal(resolveConfig({ reasoningOffloadKeepTurns: 3 }).config.reasoningOffloadKeepTurns, 3);

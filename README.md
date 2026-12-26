@@ -28,7 +28,7 @@
 
 > **本仓库来源**：本仓库是 [`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)，基于 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改而来（沿用 MIT 许可证与原 `LICENSE` 版权声明）。本仓库未发布到 npm，请通过 [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 的 `.tgz` 安装。
 
-## 本仓库的改动（0.8.32）
+## 本仓库的改动（0.8.33）
 
 相对上游 0.8.26，本仓库的改动（详见 [docs/local-changes.md](docs/local-changes.md) 与 [CHANGELOG](CHANGELOG.md)）：
 
@@ -38,7 +38,7 @@
 - **压缩档位决策卡**：上下文占用 ≥ 20% 时，每轮系统提示会附上当前占用（5% 量化）、当前档位与三档说明。
 - **增量被挡自动回退全量**：增量压缩被挡（如 `retired-prefix`）时改走允许回合内执行的非增量路径，重写旧检查点并提交，不再以 `busy` 失败。
 - **整合 `dsh-context-truth`**：每轮真实上下文占用行与摘要假话过滤已并入 Weave（`lib/context-truth.js`）；该部分代码取自 [`deepseekv41flash/dsh-context-truth`](https://github.com/deepseekv41flash/dsh-context-truth)（MIT），去掉了它的 Config schema，profile 无需再单独安装该插件。
-- **历史思考剥离（请求级过滤）**：发给模型前，把旧用户轮里的历史 reasoning 块从请求副本中过滤掉（默认保留最近 2 个用户轮；同一用户轮里所有步骤的思考都完整保留，中途插话、手动或意外终止后的追话不算新轮）；受保护的 `redacted` / `encrypted` 块始终保留。不改日志，归档仍可回查；设置页可开关与调整保留轮数，`reasoning_offload` 工具可列出被剥离的思考并按 `seq` 取回原文。实测单个长会话请求从 56.6 万 token 降到 40.7 万 token（约 -28%）。
+- **历史思考剥离（请求级过滤）**：发给模型前，把旧用户轮里的历史 reasoning 块从请求副本中过滤掉（**默认关闭**；在设置页「上下文压缩」或 `reasoning_offload` 工具里打开后，默认保留最近 2 个用户轮；同一用户轮里所有步骤的思考都完整保留，中途插话、手动或意外终止后的追话不算新轮）；受保护的 `redacted` / `encrypted` 块始终保留。不改日志，归档仍可回查；设置页可开关与调整保留轮数，`reasoning_offload` 工具可列出被剥离的思考并按 `seq` 取回原文。实测单个长会话请求从 56.6 万 token 降到 40.7 万 token（约 -28%）。
 
 ## 用途与能力
 
@@ -65,17 +65,17 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.32.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.33.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
 
-> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.32`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
+> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.33`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
 ### 桌面端
 
 - **通过离线 `.tgz` 手动安装 / 升级**（本仓库未发 npm，也没有插件市场包）：
-  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.32.tgz`。
+  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.33.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.32.tgz`），完成安装并启用。
-  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.32`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.33.tgz`），完成安装并启用。
+  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.33`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
 
 
 ### 命令行
@@ -83,7 +83,7 @@
 停止目标 profile 后执行安装或覆盖升级。本仓库未发布到 npm，请用 Release 里的 `.tgz` 本地路径安装：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.32.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.33.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -128,7 +128,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.32.tgz
 | 最小压缩幅度 | 20% | 自动压缩规划期望释放的输入空间比例 |
 | 失败重试次数 / 间隔 / 超时 | 2 次 / 1 秒 / 180 秒 | 指数退避重试（间隔上限 30 秒）与单次等待上限 |
 | 闲置后先压缩 | 关闭 | 预设或自定义 1–43200 分钟（30 天）；离开超期回来发送新消息前先轻压缩并视需总结冷历史 |
-| 历史思考剥离 | 开启 · 保留 2 个用户轮 | 发给模型前过滤旧用户轮里的历史 reasoning 块（默认保留最近 2 个用户轮；同一用户轮内所有步骤都保留；中途插话、手动或意外终止后的追话不算新轮；`redacted` / `encrypted` 块始终保留）；可设 0–10 个用户轮，0 表示全部过滤 |
+| 历史思考剥离 | 关闭（可开） · 开启后保留 2 个用户轮 | 发给模型前过滤旧用户轮里的历史 reasoning 块（默认关闭；打开后保留最近 2 个用户轮；同一用户轮内所有步骤都保留；中途插话、手动或意外终止后的追话不算新轮；`redacted` / `encrypted` 块始终保留）；可设 0–10 个用户轮，0 表示全部过滤 |
 
 点击“清除（跟随会话模型）”会清除模型覆盖与独立输出上限并保存其余热生效设置；更多高级选项（含分层压缩细项、文件重注入、图片/归档阈值、CJK 预算权重、自定义参考通道、`windowProviderMap` `provider/*` 及关闭本地归档限制）见 [配置指南](docs/configuration.md) 与 [压缩原理与示意图](docs/principles.md)。
 
@@ -226,7 +226,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.32.tgz
 | 文档 | 内容 |
 | --- | --- |
 | [配置指南](docs/configuration.md) | 配置项与设置页说明 |
-| [本仓库改动说明（0.8.32）](docs/local-changes.md) | 本 fork 相对上游的改动 |
+| [本仓库改动说明（0.8.33）](docs/local-changes.md) | 本 fork 相对上游的改动 |
 | [AI 助手与记忆插件集成速查](docs/ai-reference.md) | 遇到第三方记忆注入误判或让 AI 代查配置时优先看这篇 |
 | [压缩原理与示意图](docs/principles.md) | 压缩原理与保证边界 |
 | [代码导航](docs/architecture.md) | 工作原理与代码导航 |
