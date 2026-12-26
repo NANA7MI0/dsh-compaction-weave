@@ -803,7 +803,6 @@ await test('3-e2e-bili-snapshot-output-triggers-SUMMARY_FOREIGN_BILI_FORMAT-retr
     // Verify lib/client.js renders both ZH and EN compact badges for SUMMARY_FOREIGN_BILI_FORMAT
     for (const [language, expectedBadge] of [
       ['zh', '上次因输出旧 bili 格式（疑代理残留）重试'],
-      ['en', 'Retry: legacy bili format (check proxy)'],
     ]) {
       const card = mountClientCard({
         language,

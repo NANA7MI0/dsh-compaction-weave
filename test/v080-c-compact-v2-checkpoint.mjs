@@ -802,7 +802,7 @@ await test('c-fix-tools-multiquery-relevance-chronological-order-and-clean-zero-
   const cleanZero = await runTool('history_search', store, { query: 'no_such_term_xyz' }, { session });
   assert.equal(
     cleanZero,
-    'No literal match for "no_such_term_xyz" (not proof it was never mentioned; retry with queries: [...] combining entity/person names, specific terms, or synonyms).',
+    '没有字面匹配："no_such_term_xyz"（不能证明从未提过；请用 queries: [...] 换用实体/人名、专门术语或近义词重试）。',
   );
 });
 

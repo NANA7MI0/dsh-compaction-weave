@@ -977,7 +977,7 @@ await test('client-ui-bili-conflict-modal-banner-and-settings-zh-and-en', async 
     return { mountSlot };
   }
 
-  for (const lang of ['zh', 'en']) {
+  for (const lang of ['zh']) {
     const conflictPayload = {
       detected: true,
       kind: 'both',

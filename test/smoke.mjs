@@ -258,8 +258,8 @@ await test('engine.apply 能注册服务、注册工具、不抛错', () => {
   assert.equal(typeof dispose, 'function', '必须返回清理函数');
   assert.ok(services.has('compaction'), '必须把引擎注册成 compaction 服务');
   assert.equal(services.get('compaction').name, 'compaction', '服务名要叫 compaction');
-  assert.equal(tools.length, 4, '应当注册三个 history 工具及 context_compact');
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['context_compact', 'history_list', 'history_read', 'history_search']);
+  assert.equal(tools.length, 5, '应当注册三个 history 工具及 context_compact、context_compact_all');
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['context_compact', 'context_compact_all', 'history_list', 'history_read', 'history_search']);
   assert.ok(logs.some(([, m]) => m.includes('engine ready')));
   dispose();
 });
@@ -272,7 +272,7 @@ await test('engine.apply 在宿主缺 tools / provide 时仍然不崩', () => {
 await test('三个 history 工具的描述符满足宿主 register() 的强制校验', () => {
   const { ctx, tools } = fakeCtx();
   engineEntry.apply(ctx, {});
-  assert.equal(tools.length, 4);
+  assert.equal(tools.length, 5);
   for (const spec of tools) {
     // 宿主源码（/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js 的 register()）：
     //   if (output === void 0 || typeof output !== 'object' || typeof output.render !== 'function')

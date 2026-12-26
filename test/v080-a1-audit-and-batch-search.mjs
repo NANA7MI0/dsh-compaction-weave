@@ -526,11 +526,11 @@ await test('group4-verifier-retired-and-kernel-versions-v2', async () => {
 await test('group5-history-search-batch-queries-dedup-and-guidance', async () => {
   const hl = HISTORY_TOOLS.find((t) => t.name === 'history_list');
   const hs = HISTORY_TOOLS.find((t) => t.name === 'history_search');
-  assert.match(hl?.description ?? '', /skip if compactionId is already shown/i);
+  assert.match(hl?.description ?? '', /摘要里已显示 compactionId 时可跳过/);
   assert.ok(hs?.parameters?.properties?.queries);
   assert.equal(hs.parameters.properties.queries.maxItems, 6);
   assert.equal(hs.parameters.required, undefined);
-  assert.match(hs.description, /Batch up to 6 topics in queries/i);
+  assert.match(hs.description, /一次查最多 6 个主题/);
 
   const ptr = renderArchivePointer({ compactionId: 'cmp-1', startSeq: 1, endSeq: 5 });
   assert.match(ptr, /Skip history_list when compactionId is shown above/i);
@@ -575,7 +575,7 @@ await test('group5-history-search-batch-queries-dedup-and-guidance', async () =>
     assert.match(out, /\[cmp-hs-1 seq=1 user\]/);
     assert.match(out, /\[cmp-hs-1 seq=2 assistant\]/);
     assert.equal((out.match(/\[cmp-hs-1 seq=1 user\]/g) ?? []).length, 1, 'overlapping hit must be deduplicated');
-    assert.match(out, /\[complete entry; no follow-up history_read needed\]/);
+    assert.match(out, /\[完整条目，无需再调 history_read\]/);
 
     // Canonical signature matches single query <-> single-element queries[] (and ignores extra duplicate casing)
     const dup = await runTool(
@@ -585,18 +585,18 @@ await test('group5-history-search-batch-queries-dedup-and-guidance', async () =>
       { session },
       tracker,
     );
-    assert.match(dup, /Already retrieved in this turn \(call #1\)/);
-    assert.match(dup, /Cached coords\/summary:.*cmp-hs-1#seq=1/);
+    assert.match(dup, /本轮已取过（第 1 次调用）/);
+    assert.match(dup, /已缓存坐标\/摘要：.*cmp-hs-1#seq=1/);
 
     // Also single query vs queries:[single] share identical signature
     const t2 = createTurnRecallTracker();
     await runTool('history_search', archive, { query: '  ALPHA_KEY  ' }, { session }, t2);
     const singleVsArrDup = await runTool('history_search', archive, { queries: ['alpha_key'] }, { session }, t2);
-    assert.match(singleVsArrDup, /Already retrieved in this turn \(call #1\)/);
+    assert.match(singleVsArrDup, /本轮已取过（第 1 次调用）/);
 
     // Invalid batch args fail cleanly via runTool
     const combErr = await runTool('history_search', archive, { query: 'a', queries: ['b'] }, { session });
-    assert.match(combErr, /cannot combine query and queries/i);
+    assert.match(combErr, /不能同时用 query 和 queries/);
 
     // Round-Robin interleaving across queries + dynamic budget cap + compact Batch search header:
     // bulky q1 hits (many chunks) MUST NOT starve q2..q6 under the dynamic response cap.
@@ -634,7 +634,7 @@ await test('group5-history-search-batch-queries-dedup-and-guidance', async () =>
         { session: rrSession },
         createTurnRecallTracker(),
       );
-      assert.match(rrOut, /^Batch search \(6 queries\):/);
+      assert.match(rrOut, /^批量检索（6 queries\):/);
       for (let q = 2; q <= 6; q += 1) {
         assert.match(rrOut, new RegExp(`RARE_Q${q}_NEEDLE`), `Round-Robin must surface query ${q} before q1 starves buffer`);
       }
@@ -806,12 +806,12 @@ await test('group8-recall-loop-guard-at-3-and-tip-suppression-at-2', async () =>
 
     // streak === 1 (projectedStreak === 1): Tip emitted, zero loop guard
     const s1 = await runTool('history_search', archive, { query: 'BRAKE_TOPIC', contextChars: 120 }, { session }, tracker);
-    assert.match(s1, /Tip: fetch multiple hits in one call with history_read\(\{ seqs: \[1, 2\] \}\)/);
+    assert.match(s1, /提示：一次 history_read\(\{ seqs: \[1, 2\] \}\)/);
     assert.doesNotMatch(s1, /\[Recall (?:budget|loop guard):/);
 
     // streak === 2 (projectedStreak === 2): Tip still shown under suppressTip >= 3 threshold, zero loop guard
     const s2 = await runTool('history_search', archive, { query: 'BRAKE_TWO', contextChars: 120 }, { session }, tracker);
-    assert.match(s2, /Tip: fetch multiple hits/);
+    assert.match(s2, /提示：一次 history_read/);
     assert.doesNotMatch(s2, /\[Recall (?:budget|loop guard):/);
 
     // streak === 3: single threshold loop guard appended once with batched history_read hint
@@ -824,7 +824,7 @@ await test('group8-recall-loop-guard-at-3-and-tip-suppression-at-2', async () =>
     );
     assert.match(
       s3,
-      /\[Recall loop guard: 3 consecutive history lookups in this turn\. Answer now from the retrieved facts rather than spending further turns on additional reads, or fetch remaining exact values in ONE batched history_read\(\{ seqs: \[\.\.\.\] \}\) call\.\]/,
+      /\[回查刹车：3 次连续历史回查（本轮）。请直接用已取回的事实作答，别再为额外读取多花轮次；剩余精确值可用一次 history_read\(\{ seqs: \[\.\.\.\] \}\) 批量取。\]/,
     );
     assert.match(s3, /THIRD_FACT gamma token exact=42/);
   } finally {

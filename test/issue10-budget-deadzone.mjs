@@ -121,7 +121,7 @@ await test('resolveCompactSpec-and-SessionStateStore-attach-explicit-error-codes
     () => resolveCompactSpec({ thresholdRatio: 0.8, headroomTokens: 1000, retainRatio: 0.16, retainTokens: null }, 10000, 12000),
     (err) =>
       err?.code === 'COMPACTION_INVALID_BUDGET' &&
-      /no message budget/.test(err.message) &&
+      /没有消息预算/.test(err.message) &&
       err.contextWindow === 10000 &&
       err.reservedCompletionTokens === 12000,
   );
@@ -129,7 +129,7 @@ await test('resolveCompactSpec-and-SessionStateStore-attach-explicit-error-codes
     () => resolveCompactSpec({ thresholdRatio: 0.8, headroomTokens: 1000, retainRatio: 0.16, retainTokens: 170000 }, 200000, 0),
     (err) =>
       err?.code === 'COMPACTION_RETAIN_EXCEEDS_THRESHOLD' &&
-      /must be less than threshold tokens/.test(err.message) &&
+      /必须小于阈值 token 数/.test(err.message) &&
       err.contextWindow === 200000 &&
       err.reservedCompletionTokens === 0 &&
       err.retainTokens === 170000 &&
@@ -138,7 +138,7 @@ await test('resolveCompactSpec-and-SessionStateStore-attach-explicit-error-codes
   // Explicit retainTokens >= thresholdTokens in deadzone-adjusted window still throws COMPACTION_RETAIN_EXCEEDS_THRESHOLD
   assert.throws(
     () => resolveCompactSpec({ thresholdRatio: 0.8, headroomTokens: 33000, retainRatio: 0.16, retainTokens: 27000 }, 40000, 4000),
-    (err) => err?.code === 'COMPACTION_RETAIN_EXCEEDS_THRESHOLD' && /must be less than threshold tokens/.test(err.message),
+    (err) => err?.code === 'COMPACTION_RETAIN_EXCEEDS_THRESHOLD' && /必须小于阈值 token 数/.test(err.message),
   );
 
   // SessionStateStore error codes + existing messages

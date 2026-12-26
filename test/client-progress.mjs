@@ -438,13 +438,9 @@ await test('package-manifest-injects-conversation-ui-and-locales-valid', () => {
 await test('dictionaries-zh-and-en-are-100-percent-key-symmetric-and-slots-registered', () => {
   const h = mountProgressCard({ handler: () => ({ active: false }) });
   const zhKeys = Object.keys(h.dictionaries.zh).sort();
-  const enKeys = Object.keys(h.dictionaries.en).sort();
-  assert.deepEqual(zhKeys, enKeys);
   for (const key of zhKeys) {
     assert.equal(typeof h.dictionaries.zh[key], 'string', `zh.${key}`);
     assert.ok(h.dictionaries.zh[key].length > 0, `zh.${key} nonempty`);
-    assert.equal(typeof h.dictionaries.en[key], 'string', `en.${key}`);
-    assert.ok(h.dictionaries.en[key].length > 0, `en.${key} nonempty`);
   }
   assert.ok(h.registeredSlots.has('settings.section'));
   assert.ok(h.registeredSlots.has('conversation.input.dock'));
@@ -481,7 +477,7 @@ await test('idle-legacy-status-without-bili-renders-null', async () => {
   h.unmount();
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-active-compaction-renders-telemetry-and-strictly-omits-bili-button`, async () => {
     const h = mountProgressCard({
       language,
@@ -612,7 +608,7 @@ await test('visibility-hidden-pauses-polling-and-visible-resumes-immediately', a
   h.unmount();
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-bili-detected-shows-convert-button-2step-confirm-backup-receipt-and-disappears-after`, async () => {
     const backupId = 'bkp-20261122T010000Z-a1b2c3d4';
     const backupPath = `/home/user/.dsh/storages/dsh-compaction-weave/backups/s-abc/${backupId}`;
@@ -831,7 +827,7 @@ await test('backup-restore-2step-confirm-armed-requiresReopen-and-cold-restored'
   armed = false;
   restoreMode = 'restored';
   const h2 = mountProgressCard({
-    language: 'en',
+    language: 'zh',
     handler: payload => {
       if (payload.method === 'status') {
         return {
@@ -859,7 +855,7 @@ await test('backup-restore-2step-confirm-armed-requiresReopen-and-cold-restored'
   tree2 = await h2.settle();
   const restoredBanner = find(tree2, n => n.props?.['data-backup-restored'] === backupId);
   assert.ok(restoredBanner);
-  assert.match(textOf(restoredBanner), /restored/);
+  assert.match(textOf(restoredBanner), /已还原/);
   h2.unmount();
 });
 
@@ -1044,7 +1040,7 @@ await test('session-switch-resets-bili-confirm-and-backup-state', async () => {
 
 await test('bili-migrate-rpc-error-displays-error-and-preserves-convert-button', async () => {
   const h = mountProgressCard({
-    language: 'en',
+    language: 'zh',
     handler: payload => {
       if (payload.method === 'bili-migrate') {
         return { __error: { code: 'BACKUP_VERIFICATION_FAILED', message: 'Checksum mismatch' } };
@@ -1147,7 +1143,7 @@ await test('dsh-real-css-tokens-compact-card-and-zero-dead-alias-tokens', async 
   h.unmount();
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-overall-percent-drives-primary-progress-bar-and-token-telemetry-across-waves`, async () => {
     let stage = 0;
     const snapshots = [
@@ -2207,7 +2203,7 @@ await test('migration-receipt-dismiss-stays-hidden-after-clearing-local-receipt'
 });
 
 await test('slow-nudge-enable-shows-rpc-error-without-replaying-progress', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const h = mountProgressCard({
       language,
       handler: ({ method }) => method === 'set'
@@ -2464,7 +2460,7 @@ await test('summary-config-cachePreservePrefix-validation-inheritance-override-a
 });
 
 await test('settings-inherited-policy-without-local-overrides-zh-en', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const inheritedPolicyConfig = {
       auditBlockOnLoss: false, summaryRetryCount: 0, summaryConcurrency: 1, sessionMemoryMode: 'off',
     };
@@ -2488,7 +2484,7 @@ await test('settings-inherited-policy-without-local-overrides-zh-en', async () =
   }
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-sqlite-backup-selector-browses-and-copies-without-restore`, async () => {
     const original = { backupId: 'old-log', isBaseline: true, backupPath: '/backups/old/session.v4.jsonl.zstd' };
     const snapshot = { backupId: 'latest', snapshotOnly: true, backupPath: '/backups/latest/session-snapshot.jsonl.zstd' };
@@ -2532,7 +2528,7 @@ for (const language of ['zh', 'en']) {
 }
 
 await test('loaded-sqlite-session-hides-old-jsonl-restore-and-open-confirmation', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     let restoreUnsupported = false;
     let pendingRestore = null;
     const id = 'bkp-20261122T010500Z-aaaa1111';
@@ -2561,7 +2557,7 @@ await test('loaded-sqlite-session-hides-old-jsonl-restore-and-open-confirmation'
 });
 
 await test('settings-ui-cachePreservePrefix-inherited-touched-and-clear-zh-en', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const root = await mkdtemp(join(tmpdir(), `weave-cache-prefix-ui-${language}-`));
     try {
       const file = join(root, 'summary-config.json');
@@ -2616,7 +2612,7 @@ await test('settings-ui-cachePreservePrefix-inherited-touched-and-clear-zh-en', 
 });
 
 await test('dsh-go-island-idle-bar-and-plugins-detail-label', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const hDesktop = mountProgressCard({
       language,
       locationHash: '#/conversation/sess-desktop',
@@ -2656,7 +2652,7 @@ await test('dsh-go-island-idle-bar-and-plugins-detail-label', async () => {
 });
 
 await test('settings-ui-collapses-advanced-and-archive-groups-by-default-while-preserving-all-ids', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const h = await mountSettingsSection({ language });
     const tree = h.render();
     const detailsNodes = findAll(tree, node => node.type === 'details' && Boolean(node.props?.['data-settings-group']));
@@ -2717,7 +2713,7 @@ await test('settings-ui-collapses-advanced-and-archive-groups-by-default-while-p
 });
 
 await test('issue63-bili-dismiss-persists-per-session-survives-count-growth-and-isolates-sessions', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const storeMap = new Map();
     const fakeStorage = {
       getItem: key => (storeMap.has(key) ? storeMap.get(key) : null),
@@ -2794,7 +2790,7 @@ await test('issue63-bili-dismiss-persists-per-session-survives-count-growth-and-
 });
 
 await test('v0822-migration-preflight-and-paused-interrupted-manual-resume-ui-zh-en', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     // 1. Pre-conversion fold-adopt preflight shows zero model cost
     const hAdopt = mountProgressCard({
       language,

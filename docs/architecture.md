@@ -89,7 +89,7 @@ Run-time 源码共 `95` 个 `lib/**/*.js` 模块（除独立打包的单文件 `
 | `lib/progress-facts.js`、`work-report.js` | 结构化 `key: value` 进度与报告来源 |
 | `lib/summary-*.js`、`continuation*.js`、`session-memory.js`、`stage-trace.js` | 真实流计费计数摘要请求、预算、分页、重试、恢复、默认 `jit` 后台预热与内存态原因码归因 |
 | `lib/history.js`、`history-search.js`、`attachments.js`、`tools.js` | `zstd` 归档、`writeSpan` 中止透传、BM25F `queries[]` 批查与物理 `[L#]` 切片 `history_*` 工具 |
-| `lib/persisted-output.js`、`microcompact.js`、`snip.js`、`context-collapse.js` | 分级溢出拦截、闲置 0-LLM 轻压缩（含 `cwd` 去重）、Snip 急救与上下文折叠 |
+| `lib/persisted-output.js`、`microcompact.js`、`snip.js`、`context-collapse.js` | 分级溢出拦截、0-LLM 轻压缩（压力期与闲置窗口均运行，含 `cwd` 去重）、Snip 急救与上下文折叠 |
 | `lib/transaction*.js`、`journal.js`、`state.js`、`session-backup.js`、`bili-conflict.js` | 事务提交、并发锁、会话完整备份与 `billion-context` 兼容迁移 |
 | `lib/failure-diagnostics.js`、`audit-reject.js`、`audit-fallback.js`、`reconstruct.js` | 脱敏诊断、`missing-window` / `sourceKind` 透出、受控瞬时 Pin 兜底与确定性行重建 |
 | `lib/settings-schema.js`、`summary-config.js`、`client.js` | 设置元表 SSOT、热配置存储与单文件 WebUI |

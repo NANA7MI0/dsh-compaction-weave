@@ -548,7 +548,7 @@ await test('client-js-zero-top-level-esm-and-window-governance-ui-zh-en', async 
   const clientSource = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8');
   assert.doesNotMatch(clientSource, /^\s*(import|export)\s/m, 'lib/client.js must have 0 top-level ESM imports/exports');
 
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     const root = await mkdtemp(join(testBaseRoot, `weave-w2a-ui-${language}-`));
     try {
       const file = join(root, 'summary-config.json');
@@ -581,7 +581,6 @@ await test('client-js-zero-top-level-esm-and-window-governance-ui-zh-en', async 
       };
 
       const h = await mountSettings({ language, file, rpcHandler: rpc });
-      assert.deepEqual(Object.keys(h.dictionaries.zh).sort(), Object.keys(h.dictionaries.en).sort());
 
       const fallbackInput = h.field('weave-window-fallback');
       const mapInput = h.field('weave-window-provider-map');
@@ -764,7 +763,7 @@ await test('tools-batch-chronological-sorts-before-36k-truncation-and-reports-pe
       tracker,
     );
     assert.equal(typeof res, 'string');
-    assert.ok(res.includes('Batch search (3 queries, chronological):'), `expected batch chronological header, got:\n${res.slice(0, 300)}`);
+    assert.ok(res.includes('批量检索（3 queries, chronological):'), `expected batch chronological header, got:\n${res.slice(0, 300)}`);
     assert.ok(res.includes('"early_anchor"=1/1'), `per-query shown/totalMatches must be reported, got:\n${res.slice(0, 300)}`);
     assert.ok(res.includes('seq=5'), 'earliest seq 5 hit must survive because sort runs BEFORE 36K truncation');
     assert.ok(res.includes('early_anchor root requirement value=42'));
@@ -1095,7 +1094,7 @@ await test('v0822-window-budget-guard-blocks-negative-allows-1m-map-and-warns-na
     //    locked wildcard 200k->300k blocks -56000, clear/empty blocks -56000 (while unstick >0 clears!),
     //    clampMin=65536 (fallback=40000, reserved=48000 -> 17536) gives yellow warn + saves,
     //    and non-window edits / cross-route saves + sessionId pass-through work cleanly!
-    for (const language of ['zh', 'en']) {
+    for (const language of ['zh']) {
       const uiRoot = await mkdtemp(join(testBaseRoot, `weave-v0822-ui-guard-${language}-`));
       try {
         const file = join(uiRoot, 'summary-config.json');

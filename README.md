@@ -28,7 +28,7 @@
 
 > **本仓库来源**：本仓库是 [`NANA7MI0/dsh-compaction-weave`](https://github.com/NANA7MI0/dsh-compaction-weave)，基于 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改而来（沿用 MIT 许可证与原 `LICENSE` 版权声明）。本仓库未发布到 npm，请通过 [Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 的 `.tgz` 安装。
 
-## 本仓库的改动（0.8.34）
+## 本仓库的改动（0.8.35）
 
 相对上游 0.8.26，本仓库的改动（详见 [docs/local-changes.md](docs/local-changes.md) 与 [CHANGELOG](CHANGELOG.md)）：
 
@@ -65,17 +65,17 @@
 > - **混用 Issue 不予受理**：停用同类插件或还原供应商 `baseUrl` 后请务必**彻底重启 DSH** 以释放内存钩子与代理端口；因同时启用多个压缩插件、未彻底重启或在自带压缩引擎的第三方预设下混用导致的任何异常、命令失效或上下文异常，本项目一律不予受理。
 > - 切换回 Weave 单一引擎并彻底重启 DSH 后，可使用 `/compact migrate` 先备份原始会话再安全转换旧记录。
 
-支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.34.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
+支持 **DeepSeek Harness `>=0.2.2-rc.1 <0.4.0-0`**（已通过多版本真实宿主兼容与桌面端 RPC 校验，需要 **Node.js 24.9+**）。本仓库的版本只发布在 [GitHub Releases](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest)：从 Releases 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.35.tgz` 安装。**本仓库未发布到 npm**，npm 上的 `dsh-compaction-weave` 是上游版本，不含本仓库的改动。
 
-> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.34`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
+> **升级提示（从 `0.7.0 / 0.7.1` 升级）**：若插件管理器原地更新失败，请先禁用并卸载旧版 Weave → 彻底重启 DSH → 再重新安装 `0.8.35`。自 `0.7.2` 起插件已切换为单文件自包含运行时入口（`bundle-index.mjs` / `bundle-engine.mjs`），从根本上避免后续原地 HMR 升级时的子模块缓存冲突。
 
 ### 桌面端
 
 - **通过离线 `.tgz` 手动安装 / 升级**（本仓库未发 npm，也没有插件市场包）：
-  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.34.tgz`。
+  1. 从 [Releases 页面](https://github.com/NANA7MI0/dsh-compaction-weave/releases/latest) 下载 `dsh-compaction-weave.tgz` 或 `dsh-compaction-weave-0.8.35.tgz`。
   2. 升级安装时，先在 **插件** 页面卸载旧版 Weave，保留独立存储目录中的历史归档与设置；首次安装可跳过此步。
-  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.34.tgz`），完成安装并启用。
-  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.34`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
+  3. 打开 **插件 → 添加插件**，填入安装包绝对路径（如 `C:/Downloads/dsh-compaction-weave-0.8.35.tgz`），完成安装并启用。
+  4. **重启 DSH**，在插件详情页确认版本号已更新为 `0.8.35`。在目标会话中执行 `/weave-status` 可检查当前会话是否已绑定 Weave 及自动压缩开关状态，不会触发压缩或调用模型。
 
 
 ### 命令行
@@ -83,7 +83,7 @@
 停止目标 profile 后执行安装或覆盖升级。本仓库未发布到 npm，请用 Release 里的 `.tgz` 本地路径安装：
 
 ```bash
-dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.34.tgz
+dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.35.tgz
 ```
 
 请将 `web` 替换为实际使用的命令行 profile 名称，完成后重新启动该 profile。桌面端用户请参考上方的插件管理页流程。
@@ -102,6 +102,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.34.tgz
 | 工具 | 作用 |
 | --- | --- |
 | `context_compact` | 在阶段任务边界排队申请压缩；必选 `choice`（`files`+`files` 清单 或 `skip`），可选 `tier`（light 深压 8% / standard 标准 16% / heavy 浅压 24%）、`keepFrom`（原文子串锚点）；增量被挡时自动回退全量并重写旧检查点 |
+| `context_compact_all` | 全量压缩申请：等同 `/compact --all`，在本回合结束后执行；必传 `reason`（1–240 字）。尽量不要用，优先 `context_compact` 增量（缓存命中高），除非用户明确要求 |
 | `history_list` | 查看已归档的历史消息区间 |
 | `history_search` | 对已归档事件正文与附件索引做纯 JS BM25F 搜索，支持 `queries[]` 批查、`order: 'chronological'` 时间升序精确分层检索、`totalMatches` 统计、命中行号与短条目内联 |
 | `history_read` | 按统一物理 `[L#]` 行号 / 字面子串切片或分页读取原始消息与附件内容 |
@@ -226,7 +227,7 @@ dsh plugin --profile web add /absolute/path/dsh-compaction-weave-0.8.34.tgz
 | 文档 | 内容 |
 | --- | --- |
 | [配置指南](docs/configuration.md) | 配置项与设置页说明 |
-| [本仓库改动说明（0.8.34）](docs/local-changes.md) | 本 fork 相对上游的改动 |
+| [本仓库改动说明（0.8.35）](docs/local-changes.md) | 本 fork 相对上游的改动 |
 | [AI 助手与记忆插件集成速查](docs/ai-reference.md) | 遇到第三方记忆注入误判或让 AI 代查配置时优先看这篇 |
 | [压缩原理与示意图](docs/principles.md) | 压缩原理与保证边界 |
 | [代码导航](docs/architecture.md) | 工作原理与代码导航 |

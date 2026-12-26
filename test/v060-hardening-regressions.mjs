@@ -770,7 +770,7 @@ await test('fresh-P1-9-settings-only-persist-edited-or-explicit-ratios', async (
   const rpcStart = source.indexOf('    async function rpc('), rpcEnd = source.indexOf('\n    function ', rpcStart);
   for (const status of [401, 403]) {
     const rpcNoToken = vm.runInNewContext(source.slice(rpcStart, rpcEnd) + '\nrpc', { RPC_PATH: '/', buildRpcHeaders: () => ({}), fetch: async () => ({ status }) });
-    await assert.rejects(rpcNoToken('get'), /Reload the DSH window/);
+    await assert.rejects(rpcNoToken('get'), /重新加载 DSH 窗口/);
   }
   const rpcWithToken = vm.runInNewContext(source.slice(rpcStart, rpcEnd) + '\nrpc', {
     RPC_PATH: '/',
@@ -2382,14 +2382,14 @@ await test('redline-seal-P1-5-history-tools-fs-errors-no-dsh-home-leak', async (
   await assert.rejects(
     archive.readAttachment('sess-p15-att', 'cmp-p15-att', ref.attachmentId, 0, 1024),
     (err) => {
-      assert.match(err.message, /archived attachment blob missing|attachment owner archive is incomplete/);
+      assert.match(err.message, /归档附件二进制块缺失|附件所属归档不完整/);
       assert.equal(err.message.includes(dshHome), false, err.message);
       return true;
     },
   );
   const v3Span = await archive.readSpan('sess-p15-att', 'cmp-p15-att');
   assert.equal(v3Span.ok, false);
-  assert.match(v3Span.detail, /archived attachment blob missing/);
+  assert.match(v3Span.detail, /归档附件二进制块缺失/);
   assert.equal(v3Span.detail.includes(dshHome), false, v3Span.detail);
 
   // Also test v2 span missing .blob reaching readAttachmentPage directly via history_read({ rawBase64: true })
@@ -2418,7 +2418,7 @@ await test('redline-seal-P1-5-history-tools-fs-errors-no-dsh-home-leak', async (
     { compactionId: 'cmp-p15-v2', attachmentId: ref.attachmentId, rawBase64: true },
     { session: { id: 'sess-p15-v2' } },
   );
-  assert.match(rawAttErr, /archived attachment blob missing/);
+  assert.match(rawAttErr, /归档附件二进制块缺失/);
   assert.equal(rawAttErr.includes(dshHome), false, rawAttErr);
 
   // Trigger ENOTDIR on sessionDir and verify history_list, history_search, and history_read(seq) scrub paths

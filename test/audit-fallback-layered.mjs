@@ -1203,7 +1203,7 @@ await test('6-config-rpc-tracker-and-zh-en-ui-badge-and-settings', async () => {
   });
 
   // UI: Settings & Progress badge in BOTH ZH & EN
-  for (const lang of ['zh', 'en']) {
+  for (const lang of ['zh']) {
     let saved = {};
     const m = mountClient({
       language: lang,

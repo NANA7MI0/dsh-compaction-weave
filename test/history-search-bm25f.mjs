@@ -320,7 +320,7 @@ await test('latest-update-anchor-sets-newerUpdate-and-preserves-ascending-seq-or
       { query: 'listen port server config', limit: 3 },
       { session: { id: sessionId } },
     );
-    assert.match(toolOutput, /\[cmp-newer-1 seq=30 user\] \[newer update\]/);
+    assert.match(toolOutput, /\[cmp-newer-1 seq=30 user\] \[较新的更新\]/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -410,8 +410,8 @@ await test('lru-8-session-cache-zero-disk-reads-and-write-delete-tamper-invalida
       { query: 'alpha_11' },
       { session: { id: 'sess-lru-11' } },
     );
-    assert.match(toolCorruptOut, /No readable archived span contains/);
-    assert.match(toolCorruptOut, /could not be read completely/);
+    assert.match(toolCorruptOut, /没有可读的归档区间包含/);
+    assert.match(toolCorruptOut, /无法完整读取/);
     assert.doesNotMatch(toolCorruptOut, /^No archived span contains/);
 
     // 8f. Partial damaged legacy .jsonl returns hit with incomplete + ⚠️(incomplete archive) and never caches!
@@ -436,8 +436,8 @@ await test('lru-8-session-cache-zero-disk-reads-and-write-delete-tamper-invalida
       { query: 'legacy retention' },
       { session: { id: dmgSession } },
     );
-    assert.match(dmgToolOut, /⚠️\(incomplete archive\)/);
-    assert.match(dmgToolOut, /could not be read completely/);
+    assert.match(dmgToolOut, /⚠️（归档不完整）/);
+    assert.match(dmgToolOut, /无法完整读取/);
     assert.equal(archive._searchCache.get(dmgSession)?.spans?.has('cmp-dmg-1'), false);
 
     // 8g. External unlink of cached .jsonl.zstd is detected via missing file and reports unreadable.
@@ -1076,10 +1076,10 @@ await test('issue66-capability-scoped-cross-fork-read-only-archive-resolution', 
     assert.match(searchedStub, /PARENT_MASKED_STUB_NEEDLE/);
     assert.equal(dirScanCalls, 1, 'warm ownerDir LRU cache must eliminate repeat external dir scans');
     const searchedSecret = await tools.runTool('history_search', archive, { query: 'PARENT_UNREFERENCED_SECRET_NEEDLE' }, exec);
-    assert.match(searchedSecret, /No literal match for/i);
+    assert.match(searchedSecret, /没有字面匹配/);
     assert.equal(searchedSecret.includes('weave-parent-secret'), false);
     const searchedOther = await tools.runTool('history_search', archive, { query: 'OTHER_SESSION_SECRET_NEEDLE' }, exec);
-    assert.match(searchedOther, /No literal match for/i);
+    assert.match(searchedOther, /没有字面匹配/);
     assert.equal(searchedOther.includes('weave-other-secret'), false);
 
     // 3. history_read works by compactionId, seq, seqs, and attachments on allowlisted spans; rejects unauthorized IDs
@@ -1090,7 +1090,7 @@ await test('issue66-capability-scoped-cross-fork-read-only-archive-resolution', 
     const readBySeqOnly = await tools.runTool('history_read', archive, { seq: 4 }, exec);
     assert.match(readBySeqOnly, /PARENT_ALLOWED_NEEDLE/);
     const readSecret = await tools.runTool('history_read', archive, { compactionId: 'weave-parent-secret' }, exec);
-    assert.match(readSecret, /does not exist|missing|INCOMPLETE/i);
+    assert.match(readSecret, /不存在|缺失|不完整/);
 
     // Also verify fresh CompactionArchive searchBatchScoped coalesces multiple misses into a single _candidateExternalDirs call
     const coldArchive = new CompactionArchive({ root });
@@ -1223,11 +1223,11 @@ await test('issue66-capability-scoped-cross-fork-read-only-archive-resolution', 
     const attackerListed = await tools.runTool('history_list', archive, {}, attackerExec);
     assert.equal(attackerListed.includes('weave-parent-allowed'), false, 'attacker history_list must not see injected compactionId');
     const attackerSearch = await tools.runTool('history_search', archive, { query: 'PARENT_ALLOWED_NEEDLE' }, attackerExec);
-    assert.match(attackerSearch, /No literal match for/i, 'attacker history_search must find zero matches');
+    assert.match(attackerSearch, /没有字面匹配/, 'attacker history_search must find zero matches');
     assert.equal(attackerSearch.includes('keep strict constraint alpha'), false, 'attacker history_search must not leak target archive');
     assert.equal(attackerSearch.includes('weave-parent-allowed'), false, 'attacker history_search must not reveal target compactionId');
     const attackerReadCid = await tools.runTool('history_read', archive, { compactionId: 'weave-parent-allowed', seq: 4 }, attackerExec);
-    assert.match(attackerReadCid, /does not exist|missing|INCOMPLETE/i);
+    assert.match(attackerReadCid, /不存在|缺失|不完整/);
     assert.equal(attackerReadCid.includes('PARENT_ALLOWED_NEEDLE'), false, 'attacker history_read(compactionId) must fail');
     const attackerReadSeq = await tools.runTool('history_read', archive, { seq: 4 }, attackerExec);
     assert.equal(attackerReadSeq.includes('PARENT_ALLOWED_NEEDLE'), false, 'attacker history_read(seq) must fail');

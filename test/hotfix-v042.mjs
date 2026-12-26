@@ -624,10 +624,10 @@ await test('issue6-bridge-kinds-normalization-and-als-concurrency-isolation', as
   // Config normalization + strict rejection
   assert.deepEqual(DEFAULT_CONFIG.extraReferenceSourceKinds, []);
   assert.deepEqual(normalizeExtraReferenceSourceKinds([' feishu ', 'discord-bridge', 'feishu']), ['feishu', 'discord-bridge']);
-  assert.throws(() => normalizeExtraReferenceSourceKinds('feishu'), /array/);
-  assert.throws(() => normalizeExtraReferenceSourceKinds(['']), /non-empty/);
-  assert.throws(() => normalizeExtraReferenceSourceKinds(['user']), /reserved/);
-  assert.throws(() => normalizeExtraReferenceSourceKinds(['compact-checkpoint']), /reserved/);
+  assert.throws(() => normalizeExtraReferenceSourceKinds('feishu'), /数组/);
+  assert.throws(() => normalizeExtraReferenceSourceKinds(['']), /非空字符串/);
+  assert.throws(() => normalizeExtraReferenceSourceKinds(['user']), /保留类型/);
+  assert.throws(() => normalizeExtraReferenceSourceKinds(['compact-checkpoint']), /保留类型/);
   assert.throws(() => normalizeExtraReferenceSourceKinds(Array.from({ length: 65 }, (_, i) => `ch-${i}`)), /64/);
 
   // Reserved kinds stay strict even inside ALS wrapper

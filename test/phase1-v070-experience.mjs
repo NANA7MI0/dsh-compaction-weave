@@ -374,14 +374,14 @@ await test('task1-history-read-line-and-pattern-slicing-conflicts-and-warnings',
     // Bypass JSON chunking on >60KiB entry when lineStart/lineEnd is specified
     const slice1 = await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 4, lineEnd: 6 }, execCtx);
     assert.ok(slice1.includes(HISTORY_SNAPSHOT_WARNING));
-    assert.match(slice1, /lines 4-6 of \d+ \(1-based physical lines\) \| nextLineStart=7/);
+    assert.match(slice1, /lines 4-6 of \d+（行号从 1 起） \| nextLineStart=7/);
     assert.match(slice1, /L5: line 5 🚀 utf8 café$/m);
     assert.doesNotMatch(slice1, /\r/);
 
     // Ultra-long single line (>4500 chars) is bounded and truncated cleanly
     const longSlice = await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 180, lineEnd: 180 }, execCtx);
     assert.ok(longSlice.length < 4800);
-    assert.match(longSlice, /L180: X+\.\.\. \(\+\d+ chars omitted on L180\)/);
+    assert.match(longSlice, /L180: X+\.\.\. \(\+\d+ 字符已省略，位于 L180\)/);
 
     // Literal pattern match (no ReDoS, case-insensitive, metacharacters matched literally)
     const patHit = await historyRead.execute(
@@ -398,16 +398,16 @@ await test('task1-history-read-line-and-pattern-slicing-conflicts-and-warnings',
     assert.match(tailSlice, /nextLineStart=null/);
 
     // Conflict & boundary errors return clear error strings
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, raw: true }, execCtx), /cannot be combined with raw=true/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, charOffset: 0, raw: true }, execCtx), /cannot be combined with raw=true/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, attachmentId: 'att-1' }, execCtx), /cannot be combined with attachmentId/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'foo', charOffset: 10 }, execCtx), /cannot be combined with charOffset/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'foo', charOffset: 100, charLimit: 60000, raw: false }, execCtx), /cannot be combined with charOffset or charLimit/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, charLimit: 1000 }, execCtx), /cannot be combined with charOffset or charLimit/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', lineStart: 1 }, execCtx), /require a target seq/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 10, lineEnd: 5 }, execCtx), /lineEnd must be greater than or equal/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 123 }, execCtx), /pattern must be a non-empty string/);
-    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'a'.repeat(201) }, execCtx), /pattern must be a non-empty string/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, raw: true }, execCtx), /不能与 raw=true 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, charOffset: 0, raw: true }, execCtx), /不能与 raw=true 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, attachmentId: 'att-1' }, execCtx), /不能与 attachmentId 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'foo', charOffset: 10 }, execCtx), /不能与 charOffset 或 charLimit 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'foo', charOffset: 100, charLimit: 60000, raw: false }, execCtx), /不能与 charOffset 或 charLimit 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 1, charLimit: 1000 }, execCtx), /不能与 charOffset 或 charLimit 同用/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', lineStart: 1 }, execCtx), /需要指定目标 seq/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, lineStart: 10, lineEnd: 5 }, execCtx), /lineEnd 必须大于等于 lineStart/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 123 }, execCtx), /pattern 必须是非空字符串/);
+    assert.match(await historyRead.execute({ compactionId: 'cp-slice', seq: 12, pattern: 'a'.repeat(201) }, execCtx), /pattern 必须是非空字符串/);
 
     // GPT strict JSON Schema full-field payloads (charOffset: 0, charLimit: 60000, raw: false, pattern: '')
     // 1. Both lineStart/lineEnd AND non-empty pattern + schema defaults
@@ -455,7 +455,7 @@ await test('task1-history-read-line-and-pattern-slicing-conflicts-and-warnings',
       },
       execCtx,
     );
-    assert.match(schemaDefaultSlice, /lines 4-6 of \d+ \(1-based physical lines\)/);
+    assert.match(schemaDefaultSlice, /lines 4-6 of \d+（行号从 1 起）/);
     assert.match(schemaDefaultSlice, /L5: line 5 🚀 utf8 café$/m);
 
     const schemaDefaultPattern = await historyRead.execute(
@@ -533,7 +533,7 @@ await test('task1-history-read-line-and-pattern-slicing-conflicts-and-warnings',
       `${JSON.stringify({ seq: 21, type: 'tool/result', role: 'toolResult', text: 'inc1\ninc2\ninc3' })}\nCORRUPT_JSON_LINE\n`,
     );
     const warnOut = await historyRead.execute({ compactionId: 'cp-inc', seq: 21, lineStart: 1, lineEnd: 2 }, execCtx);
-    assert.match(warnOut, /⚠️.*INCOMPLETE|incomplete/i);
+    assert.match(warnOut, /⚠️.*不完整/i);
     assert.match(warnOut, /L1: inc1/);
 
     // Folding stub hints direct to lineStart/lineEnd or pattern across observation-mask, persisted-output, reference-input
@@ -883,7 +883,7 @@ function collectText(node) {
   return (node.children ?? []).map(collectText).join(' ');
 }
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`task4-${language}-experience-presets-switch-diff-custom-and-preserve-model-audit`, async () => {
     const root = await mkdtemp(join(testBaseRoot, `weave-phase1-preset-${language}-`));
     try {

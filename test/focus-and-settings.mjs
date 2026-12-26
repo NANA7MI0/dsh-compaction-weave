@@ -588,7 +588,7 @@ async function mountSettings({ language = 'zh', file, initialConfig } = {}) {
   return { dictionaries, requests, render, field, click, change };
 }
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-client-settings-renders-reinject-preserves-8-efforts-and-gates-touched-save`, async () => {
     const root = await mkdtemp(join(testBaseRoot, `weave-phasea-ui-${language}-`));
     try {

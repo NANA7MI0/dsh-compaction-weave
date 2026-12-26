@@ -45,7 +45,7 @@
 | 可见图片张数高水位 | `maxVisibleImages` | `24` | `0`（关闭）或 `1–500` 整数（另含长边 `>2000px` 超 `20` 张护栏） |
 | 超大工具结果尾部溢出 | `persistedOutputEnabled` | `true`（开启） | 开启（0 额外摘要模型调用，仅归档未发送尾部 ≥ 32768 字符工具输出并留首尾 1200 字预览）/ 关闭 |
 | 第一级归档存根掩码 | `observationMaskingEnabled` | `true`（开启） | 开启（默认，0 LLM 优先路径；压力或手动压缩时先折叠较早大工具输出为带 `history_read` 指针的存根，达标则免除摘要模型调用）/ 关闭 |
-| 闲置 0-LLM 轻压缩 | `microcompactEnabled` | `true`（开启） | 开启（0 LLM 调用；**需开启 `idleCompactionMinutes > 0` 才会触发**，闲置超期后先保留最新 4 条热点输出，折叠更早大输出与重复读取）/ 关闭 |
+| 0-LLM 轻压缩 | `microcompactEnabled` | `true`（开启） | 开启（0 LLM 调用；**达线自动压缩时作为 Stage-1 先于摘要运行**，保留最新 4 条热点输出，折叠更早大输出与重复读取；开启 `idleCompactionMinutes > 0` 时闲置恢复窗口也运行）/ 关闭 |
 | 最后兜底 0-LLM 急救裁剪（Snip） | `snipEnabled` | `true`（开启） | 开启（默认，0 LLM；仅在逼近 `messageBudgetTokens` 或 413 兜底时归档旧工具循环并保留 `history_read` 指针，绝不丢弃近期用户消息）/ 关闭 |
 | 后台摘要预热模式 | `sessionMemoryMode` | `'jit'`（开启） | `'jit'`（**默认（`0.8.0` 起）**：空闲、`turn-end` 或 `step-end` 且有效容量达 `90%` 高水位并一级掩码不足时，每周期最多 1 次只读预热）/ `'off'`（关闭，0 额外调用）/ `'continuous'`（回合间隙连续增量预热） |
 | 回合间隙后台预生成摘要（旧兼容开关） | `sessionMemoryEnabled` | `true`（开启） | 兼容迁移字段（`sessionMemoryMode` 优先；未配置时 `false → 'off'`、`true → 'continuous'`，均未指定默认 `'jit'`） |
@@ -158,7 +158,7 @@ Claude 保留 5／60 分钟参考，GPT 保留普通及延长缓存参考，Gemi
 | `persistedOutputThresholdChars` | `32768` | 触发尾部 `Persisted-Output` 溢出的最小文本块字符数（`2048–1048576` 整数；默认所有类别保守维持 `32768`，显式配置本值时无条件优先覆盖） |
 | `persistedOutputHeadChars` | `1200` | 尾部溢出存根在首部保留的预览字符数（`0–8192` 整数） |
 | `persistedOutputTailChars` | `1200` | 尾部溢出存根在尾部保留的预览字符数（`0–8192` 整数） |
-| `microcompactEnabled` | `true` | 开启 **Time-Based Microcompact**：**需开启 `idleCompactionMinutes > 0` 才会触发**（为 `0` 时保持休眠），0 LLM 调用，先保留最新 `K` 条热点工具输出并折叠更早大体积输出与同路径重复读取 |
+| `microcompactEnabled` | `true` | 开启 **0-LLM 轻压缩（Microcompact）**：**达线自动压缩时作为 Stage-1 先于摘要运行**（`idleCompactionMinutes > 0` 时闲置恢复窗口也运行），0 LLM 调用，先保留最新 `K` 条热点工具输出并折叠更早大体积输出与同路径重复读取 |
 | `microcompactKeepRecentTools` | `4` | 轻压缩时在尾部完整保留、不予折叠的最新成功工具输出条数 `K`（`0–50` 整数） |
 | `microcompactThresholdChars` | `2000` | 轻压缩折叠较早非错误工具输出的最小字符数（`500–262144` 整数） |
 | `microcompactHeadChars` | `200` | 轻压缩存根在首部保留的预览字符数（`0–4096` 整数） |
@@ -168,7 +168,7 @@ Claude 保留 5／60 分钟参考，GPT 保留普通及延长缓存参考，Gemi
 | `cachePreservePrefix` | `true` | 优先选择保留已有前缀的增量区间（`v0.7.0` 起单段自动压缩启用动态 checkpoint 估价，仅按实际散文+必保原话+进度+报告估算新 checkpoint 体积；若实产结果超出局部释放预算则自动回退到全范围压缩） |
 | `cacheMaxCheckpoints` | `4` | 达到此数量后考虑合并摘要 |
 | `cacheMinSavingsTokens` | `4096` | 增量压缩需要释放的最小规模 |
-| `proactiveEnabled` | `true` | 开启模型的 `context_compact` 工具 |
+| `proactiveEnabled` | `true` | 开启模型的 `context_compact` 与 `context_compact_all` 工具 |
 | `reasoningOffloadEnabled` | `false` | **默认关闭**。打开后在发给模型的请求里过滤历史 assistant 的 reasoning 块（保留最近 `reasoningOffloadKeepTurns` 个「用户轮」里的思考；同一用户轮里所有步骤的思考都保留，中途插话、手动或意外终止后的追话不算新轮；含带 `thinkingSignature` 的块，仅保留 `redacted` / `encrypted` 块；不改日志，归档仍可回查；设置页与 `reasoning_offload` 工具可开关，热生效） |
 | `reasoningOffloadKeepTurns` | `2` | 保留最近几个「用户轮」的思考不进过滤（`0–10`）：从最后一个开启新轮的用户消息起算，一轮内无论多少步工具调用、多少条 assistant 消息都整轮保留，更早的轮才剥离；中途插话（同一 turn 内后到的用户消息）、手动或意外终止（aborted / interrupted / error / max-tokens / turn 未闭合）后的追话都不算新轮；受保护的 `redacted` / `encrypted` 块始终保留且不占名额；0 表示全部过滤；设置页与 `reasoning_offload` 工具可改，热生效） |
 | `proactiveMinTokens` | `8192` | 主动压缩所需的最小上下文规模 |
@@ -182,10 +182,10 @@ Weave 按缓存友好与零额外计费优先的顺序分层缩减上下文：
 
 1. **热缓存期（正常连续对话）**：仅运行 0 LLM、0 前缀缓存失效的 **Persisted-Output** 尾部溢出（仅归档尚未发给模型的尾部超大 `tool/result`）；绝不改写已发送历史。
 2. **闲置超期恢复窗口（超过 `idleCompactionMinutes`）**：
-   - **Tier 1 — 闲置 0-LLM 轻压缩（Time-Based Microcompact）**：先保留最新 `K` 条热点工具输出，折叠更早大体积输出与同路径重复读取。
+   - **Tier 1 — 0-LLM 轻压缩（Microcompact）**：先保留最新 `K` 条热点工具输出，折叠更早大体积输出与同路径重复读取。
    - **Tier 2 — 过期窗口上下文折叠（Context Collapse，Opt-In）**：仅在 `contextCollapseEnabled: true` 时接续渐进折叠更早阶段（绝不在热缓存期间运行）。
    - **Tier 3 — 可选完整闲置摘要（`idleFullSummaryEnabled`）**：仅在前面步骤后仍需进一步缩减时执行。
-3. **压力／手动压缩（达到 `thresholdRatio` / `pressureBudgetTokens` 或手动 `/compact`、`context_compact`）**：先运行第一级归档存根掩码（Observation Masking，达标则免除摘要模型调用），未达标再进入 LLM 摘要或分页接续（若开启 `sessionMemoryEnabled` 则优先尝试复用已核验的后台记忆）。
+3. **压力／手动压缩（达到 `thresholdRatio` / `pressureBudgetTokens` 或手动 `/compact`、`context_compact`）**：自动压力路径先运行 0-LLM **Microcompact** 与 **Observation Masking**（Observation Masking 达标则免除摘要模型调用）；手动 `/compact` 只先运行 Observation Masking；模型 `context_compact` 申请两级 0-LLM 小切都不跑。未达标再进入 LLM 摘要或分页接续（若开启 `sessionMemoryEnabled` 则优先尝试复用已核验的后台记忆）。
 4. **接近硬预算红线的最后兜底 0-LLM 急救裁剪（Snip）**：仅当常规压缩、掩码或续传失败／仍不足以压低，且会话逼近 `messageBudgetTokens` 硬上限或触发 413 溢出（`CONTEXT_WINDOW_EXCEEDED`）时作为最后一道兜底防线运行（0 LLM 调用）。Snip 优先将最旧的工具调用循环归档并替换为带 `history_read` 回查指针的紧凑存根，严格保留系统提示、近期真实用户消息与回合、有效约束及工具调用/结果配对完整性。
 
 | 字段 | 默认值 | 含义 |

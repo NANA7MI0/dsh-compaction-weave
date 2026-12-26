@@ -737,7 +737,7 @@ await test('archiveWarnBytes-config-and-runtime-rpcs-soft-warning-never-auto-del
 
 // ── 6. Client UI (Dock warning + Settings storage panel, ZH & EN) ────────────
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-client-ui-dock-archive-warning-and-settings-storage-panel`, async () => {
     // 6a. Dock banner shows & dismisses back to null when idle
     let dockWarning = { warnExceeded: true, totalBytes: 700 * 1024 * 1024, warnBytes: 512 * 1024 * 1024, legacyPlainSpanCount: 4 };
@@ -824,7 +824,6 @@ for (const language of ['zh', 'en']) {
       };
 
       const uiHost = mountClient({ language, handler: rpcHandler });
-      assert.deepEqual(Object.keys(uiHost.dictionaries.zh).sort(), Object.keys(uiHost.dictionaries.en).sort());
       const settings = uiHost.mountSlot('settings.section');
       settings.render();
       const loadedTree = await settings.settle();

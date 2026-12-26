@@ -188,14 +188,14 @@ await test('image-attachment-defaults-to-verified-metadata-without-base64-or-hos
     assert.deepEqual(Buffer.from(directPage.base64, 'base64'), imgBytes.subarray(0, 128));
 
     // Cross-span access refused
-    await assert.rejects(archive.inspectAttachment(sid, 'cmp-other', imgRef.attachmentId), /does not belong/);
+    await assert.rejects(archive.inspectAttachment(sid, 'cmp-other', imgRef.attachmentId), /不属于这个区间/);
     const crossToolOut = await runTool(
       'history_read',
       archive,
       { compactionId: 'cmp-other', attachmentId: imgRef.attachmentId },
       { session: { id: sid } },
     );
-    assert.match(crossToolOut, /^Cannot read archived attachment: .*does not belong/);
+    assert.match(crossToolOut, /^读取归档附件失败：.*不属于这个区间/);
 
     // Strict-schema default pattern: '' with attachmentId succeeds; non-empty pattern with attachmentId rejects
     const strictAttachmentMeta = await runTool(
@@ -219,7 +219,7 @@ await test('image-attachment-defaults-to-verified-metadata-without-base64-or-hos
         { compactionId: 'cmp-1', attachmentId: imgRef.attachmentId, pattern: 'abc' },
         { session: { id: sid } },
       ),
-      'history_read lineStart/lineEnd/pattern cannot be combined with attachmentId.',
+      'history_read 的 lineStart/lineEnd/pattern 不能与 attachmentId 同用。',
     );
 
     // Tampered .blob rejected cleanly (full SHA-256 verification)
@@ -235,13 +235,13 @@ await test('image-attachment-defaults-to-verified-metadata-without-base64-or-hos
       { compactionId: 'cmp-1', attachmentId: imgRef.attachmentId },
       { session: { id: sid } },
     );
-    assert.match(corruptToolOut, /^Cannot read archived attachment:/);
+    assert.match(corruptToolOut, /^读取归档附件失败：/);
     assert.ok(!corruptToolOut.includes(archiveDir));
 
     // Missing .blob rejected cleanly without exposing host path
     await unlink(blobPath);
     await assert.rejects(verifyAttachment(archive.dirFor(sid), imgRef), (err) => {
-      assert.match(err.message, /missing/);
+      assert.match(err.message, /缺失/);
       assert.ok(!err.message.includes(archiveDir));
       return true;
     });
@@ -252,7 +252,7 @@ await test('image-attachment-defaults-to-verified-metadata-without-base64-or-hos
       { compactionId: 'cmp-1', attachmentId: imgRef.attachmentId },
       { session: { id: sid } },
     );
-    assert.match(missingToolOut, /^Cannot read archived attachment:/);
+    assert.match(missingToolOut, /^读取归档附件失败：/);
     assert.ok(!missingToolOut.includes(archiveDir), 'missing blob error must not leak host path');
     assert.ok(!missingToolOut.includes('.blob'), 'missing blob error must not leak blob path');
   } finally {
@@ -318,19 +318,19 @@ await test('history-read-treats-null-and-blank-optional-args-as-omitted', async 
       { compactionId: null, seq: '', attachmentId: '' },
       { session: { id: sid } },
     );
-    assert.equal(missingTarget, 'history_read requires a compactionId (or a seq to locate its archived span; see history_list).');
+    assert.equal(missingTarget, 'history_read 需要 compactionId（或用 seq 定位其归档区间；见 history_list）。');
 
     assert.equal(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seq: -1 }, { session: { id: sid } }),
-      'history_read seq must be a non-negative safe integer.',
+      'history_read 的 seq 必须是非负安全整数。',
     );
     assert.equal(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seq: 'abc' }, { session: { id: sid } }),
-      'history_read seq must be a non-negative safe integer.',
+      'history_read 的 seq 必须是非负安全整数。',
     );
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', attachmentId: 123 }, { session: { id: sid } }),
-      /attachmentId must be a string/,
+      /attachmentId 必须是字符串/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -549,7 +549,7 @@ await test('offloaded-missing-images-archived-and-verified-cleanly', async () =>
       entries,
     });
     assert.ok(outPath);
-    assert.equal(warns.some((w) => w.lvl === 'warn' && w.msg.includes('skipped 2 offloaded image(s)')), true);
+    assert.equal(warns.some((w) => w.lvl === 'warn' && w.msg.includes('归档跳过 2 张已卸载图片')), true);
 
     const fullRead = await archive.readSpan(session.id, 'cmp-offload-1');
     assert.equal(fullRead.ok, true, fullRead.detail ?? fullRead.reason);
@@ -574,11 +574,11 @@ await test('offloaded-missing-images-archived-and-verified-cleanly', async () =>
 
     await assert.rejects(
       archive.readAttachment(session.id, 'cmp-offload-1', uImg0.ref.attachmentId, 0, 1024),
-      /already offloaded and removed from host storage/,
+      /已被卸载并从宿主存储移除/,
     );
     await assert.rejects(
       archive.inspectAttachment(session.id, 'cmp-offload-1', tImg0.ref.attachmentId),
-      /already offloaded and removed from host storage/,
+      /已被卸载并从宿主存储移除/,
     );
     const toolMissingMsg = await runTool(
       'history_read',
@@ -586,7 +586,7 @@ await test('offloaded-missing-images-archived-and-verified-cleanly', async () =>
       { compactionId: 'cmp-offload-1', attachmentId: uImg0.ref.attachmentId },
       { session: { id: session.id } },
     );
-    assert.match(toolMissingMsg, /already offloaded and removed from host storage/);
+    assert.match(toolMissingMsg, /已被卸载并从宿主存储移除/);
 
     const legacySpanPath = join(archive.dirFor(session.id), 'cmp-legacy-1.jsonl');
     const headerLine = JSON.stringify({ ...fullRead.header, compactionId: 'cmp-legacy-1' });
@@ -897,7 +897,7 @@ await test('e2e-engine-compaction-succeeds-with-deleted-offloaded-screenshots', 
     };
     const result = await engine.compactNow(agent, new AbortController().signal, 'cmd-offload-missing');
     assert.ok(result?.compactionId, `expected compactionId from compactNow, got ${JSON.stringify(result)}`);
-    assert.equal(logs.some((l) => l.lvl === 'warn' && l.msg.includes('skipped 1 offloaded image(s)')), true);
+    assert.equal(logs.some((l) => l.lvl === 'warn' && l.msg.includes('归档跳过 1 张已卸载图片')), true);
 
     const verified = await engine.archive.readSpan(session.id, result.compactionId);
     assert.equal(verified.ok, true, verified.detail ?? verified.reason);
@@ -1145,7 +1145,7 @@ await test('tampering-header-offloadedMissingAttachments-rejected-with-manifest-
     const res1 = await archive.readSpan(session.id, 'cmp-tamper');
     assert.equal(res1.ok, false);
     assert.equal(res1.reason, 'attachment');
-    assert.equal(res1.detail, 'attachment manifest mismatch');
+    assert.equal(res1.detail, '附件清单不匹配');
 
     const tamperedHeader2 = {
       ...origHeader,
@@ -1158,7 +1158,7 @@ await test('tampering-header-offloadedMissingAttachments-rejected-with-manifest-
     const res2 = await archive.readSpan(session.id, 'cmp-tamper');
     assert.equal(res2.ok, false);
     assert.equal(res2.reason, 'attachment');
-    assert.equal(res2.detail, 'attachment manifest mismatch');
+    assert.equal(res2.detail, '附件清单不匹配');
 
     const tamperedHeader3 = {
       ...origHeader,
@@ -1168,7 +1168,7 @@ await test('tampering-header-offloadedMissingAttachments-rejected-with-manifest-
     const res3 = await archive.readSpan(session.id, 'cmp-tamper');
     assert.equal(res3.ok, false);
     assert.equal(res3.reason, 'attachment');
-    assert.equal(res3.detail, 'attachment manifest mismatch');
+    assert.equal(res3.detail, '附件清单不匹配');
 
     const tamperedHeader4 = {
       ...origHeader,
@@ -1181,7 +1181,7 @@ await test('tampering-header-offloadedMissingAttachments-rejected-with-manifest-
     const res4 = await archive.readSpan(session.id, 'cmp-tamper');
     assert.equal(res4.ok, false);
     assert.equal(res4.reason, 'attachment');
-    assert.equal(res4.detail, 'attachment manifest mismatch');
+    assert.equal(res4.detail, '附件清单不匹配');
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -1536,14 +1536,14 @@ await test('local-blob-reuse-corruption-race-and-content-addressed-recovery', as
     assert.ok(await archiveRec.writeSpan({ sessionId: session.id, compactionId: 'cmp-rec', entries }));
     await assert.rejects(
       archiveRec.inspectAttachmentScoped(session.id, 'cmp-rec', img.ref.attachmentId, null),
-      /already offloaded and removed from host storage/,
+      /已被卸载并从宿主存储移除/,
     );
     const blobTarget = join(archiveRec.dirFor(session.id), 'attachments', `${digest}.blob`);
     // Corrupt blob placed later must surface SHA-256 verification error (not "already offloaded")
     await writeFile(blobTarget, Buffer.alloc(img.ref.bytes, 0x11));
     await assert.rejects(
       archiveRec.readAttachmentScoped(session.id, 'cmp-rec', img.ref.attachmentId, 0, 128, null),
-      /SHA-256 verification/,
+      /SHA-256 校验/,
     );
     // Valid blob placed later restores read & inspect cleanly
     await writeFile(blobTarget, img.bytes);
@@ -1616,7 +1616,7 @@ await test('body-missing-checksum-tamper-foreignFallback-v2-isolation-and-fork-s
     assert.equal(scopedMetaSaved.verified, true);
     await assert.rejects(
       archive.readAttachmentScoped(childSid, 'cmp-ancestor', offMissImg.ref.attachmentId, 0, 128, forkScope),
-      /already offloaded and removed from host storage/,
+      /已被卸载并从宿主存储移除/,
     );
     const missDigest = offMissImg.ref.attachmentId.slice('sha256:'.length);
     await writeFile(join(archive.dirFor(ancestorSid), 'attachments', `${missDigest}.blob`), offMissImg.bytes);
@@ -1644,7 +1644,7 @@ await test('body-missing-checksum-tamper-foreignFallback-v2-isolation-and-fork-s
       const res = await archive.readSpan(ancestorSid, 'cmp-ancestor', mode);
       assert.equal(res.ok, false);
       assert.equal(res.reason, 'attachment');
-      assert.equal(res.detail, 'attachment manifest mismatch');
+      assert.equal(res.detail, '附件清单不匹配');
     }
 
     // foreignFallback branch validation: valid missing passes; overlap/forged/duplicate fails
@@ -1671,7 +1671,7 @@ await test('body-missing-checksum-tamper-foreignFallback-v2-isolation-and-fork-s
       ],
     };
     await writeFile(ffFile, await zstdCompress(Buffer.from(`${JSON.stringify(ffOverlap)}${ffBodyRest}`, 'utf8')));
-    assert.equal((await archive.readSpan(ancestorSid, 'cmp-ff')).detail, 'attachment manifest mismatch');
+    assert.equal((await archive.readSpan(ancestorSid, 'cmp-ff')).detail, '附件清单不匹配');
     // Forged missing entry in foreignFallback -> rejected
     const ffForged = {
       ...ffOrigHeader,
@@ -1682,7 +1682,7 @@ await test('body-missing-checksum-tamper-foreignFallback-v2-isolation-and-fork-s
       ],
     };
     await writeFile(ffFile, await zstdCompress(Buffer.from(`${JSON.stringify(ffForged)}${ffBodyRest}`, 'utf8')));
-    assert.equal((await archive.readSpan(ancestorSid, 'cmp-ff', { verifyAttachments: 'stat' })).detail, 'attachment manifest mismatch');
+    assert.equal((await archive.readSpan(ancestorSid, 'cmp-ff', { verifyAttachments: 'stat' })).detail, '附件清单不匹配');
 
     // V2 span with injected offloadedMissingAttachments must be ignored by _resolveOwnedAttachment
     const v2Entries = spanEntries(session, [u0.seq]);
@@ -1713,7 +1713,7 @@ await test('body-missing-checksum-tamper-foreignFallback-v2-isolation-and-fork-s
     );
     await assert.rejects(
       archive.readAttachmentScoped(ancestorSid, 'cmp-v2-injected', offMissImg.ref.attachmentId, 0, 128, null),
-      (err) => err?.code === 'ARCHIVED_BLOB_MISSING' && /archived attachment blob missing/.test(err.message),
+      (err) => err?.code === 'ARCHIVED_BLOB_MISSING' && /归档附件二进制块缺失/.test(err.message),
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -2439,7 +2439,7 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
             undefined,
             { allowMissingFiles: true, missingFiles: [] },
           ),
-        /SHA-256 mismatch|declared size/,
+        /SHA-256 不匹配|超出声明大小/,
       );
 
       // Live un-offloaded image missing must NEVER exempt
@@ -2498,7 +2498,7 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
             undefined,
             { allowMissingFiles: true, missingFiles: [] },
           ),
-        /failed full size\/SHA-256 verification/,
+        /未通过完整大小与 SHA-256 校验/,
       );
 
       // Concurrent writer drops valid .blob during readFileStream -> re-check recovers into preserved
@@ -2575,11 +2575,11 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       // readAttachmentScoped / inspectAttachmentScoped explain unavailability until valid blob is restored
       await assert.rejects(
         () => archive.readAttachmentScoped('s-v3', 'cmp-miss', fileARef.attachmentId, 0, 100),
-        /archived file attachment was already removed from host storage before compaction and is unavailable/,
+        /归档文件附件在压缩前已从宿主存储移除，无法获取/,
       );
       await assert.rejects(
         () => archive.inspectAttachmentScoped('s-v3', 'cmp-miss', fileARef.attachmentId),
-        /archived file attachment was already removed from host storage before compaction and is unavailable/,
+        /归档文件附件在压缩前已从宿主存储移除，无法获取/,
       );
       await writeFile(join(archive.dirFor('s-v3'), 'attachments', `${fileADigest}.blob`), fileA);
       const recoveredPage = await archive.readAttachmentScoped('s-v3', 'cmp-miss', fileARef.attachmentId, 0, 100);
@@ -2633,14 +2633,14 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       const emptyHdrRes = await archive.readSpan('s-v3', 'cmp-tamper-empty');
       assert.equal(emptyHdrRes.ok, false);
       assert.equal(emptyHdrRes.reason, 'attachment');
-      assert.equal(emptyHdrRes.detail, 'attachment manifest mismatch');
+      assert.equal(emptyHdrRes.detail, '附件清单不匹配');
 
       // T1b: body empty array missingFileAttachmentIds: [] rejected as attachment manifest mismatch
       const bodyEmptyEntries = origBodyEntries.map((e, idx) => (idx === 0 ? { ...e, snapshot: { missingFileAttachmentIds: [] } } : e));
       const bodyEmptyRes = await writeTampered('tamper-body-empty', {}, bodyEmptyEntries);
       assert.equal(bodyEmptyRes.ok, false);
       assert.equal(bodyEmptyRes.reason, 'attachment');
-      assert.equal(bodyEmptyRes.detail, 'attachment manifest mismatch');
+      assert.equal(bodyEmptyRes.detail, '附件清单不匹配');
 
       // T2: move fileB from attachments -> missingFileAttachments in header only (body missing declaration absent)
       const movedRes = await writeTampered('tamper-move', {
@@ -2649,14 +2649,14 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       });
       assert.equal(movedRes.ok, false);
       assert.equal(movedRes.reason, 'attachment');
-      assert.equal(movedRes.detail, 'attachment manifest mismatch');
+      assert.equal(movedRes.detail, '附件清单不匹配');
 
       // T3: half-declared entry (strip entry[1].snapshot.missingFileAttachmentIds)
       const halfEntries = origBodyEntries.map((e, idx) => (idx === 1 ? { ...e, snapshot: undefined } : e));
       const halfRes = await writeTampered('tamper-half', {}, halfEntries);
       assert.equal(halfRes.ok, false);
       assert.equal(halfRes.reason, 'attachment');
-      assert.equal(halfRes.detail, 'attachment manifest mismatch');
+      assert.equal(halfRes.detail, '附件清单不匹配');
 
       // T4: overlap in both attachments and missingFileAttachments
       const overlapRes = await writeTampered('tamper-overlap', {
@@ -2664,19 +2664,19 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       });
       assert.equal(overlapRes.ok, false);
       assert.equal(overlapRes.reason, 'attachment');
-      assert.equal(overlapRes.detail, 'attachment manifest mismatch');
+      assert.equal(overlapRes.detail, '附件清单不匹配');
 
       // T5: V2 span carrying missingFileAttachments / missingFileAttachmentIds rejected
       const v2Res = await writeTampered('tamper-v2', { version: 2 });
       assert.equal(v2Res.ok, false);
       assert.equal(v2Res.reason, 'attachment');
-      assert.equal(v2Res.detail, 'attachment manifest mismatch');
+      assert.equal(v2Res.detail, '附件清单不匹配');
 
       // T6: foreignFallback span with missingFileAttachments rejected
       const ffRes = await writeTampered('tamper-ff', { foreignFallback: true });
       assert.equal(ffRes.ok, false);
       assert.equal(ffRes.reason, 'attachment');
-      assert.equal(ffRes.detail, 'attachment manifest mismatch');
+      assert.equal(ffRes.detail, '附件清单不匹配');
 
       // Same-digest file BEFORE live image must promote file to preserved when live image writes .blob
       const dirSameDigest = join(root, 'same-digest-order');
@@ -2857,17 +2857,17 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       const spanId = session.eventAt(cpSeq).data.source.compactionId;
       const readResText = await runTool('history_read', engine.archive, { compactionId: spanId, seq: 1 }, { session });
       assert.ok(
-        readResText.includes('status=missing-before-compaction (original file deleted from host storage; binary unavailable)'),
+        readResText.includes('status=missing-before-compaction（原始文件在压缩前已从宿主存储删除，无法提供）'),
         `history_read must mark missing file: ${readResText}`,
       );
       const attReadText = await runTool('history_read', engine.archive, { compactionId: spanId, attachmentId: fileARef.attachmentId }, { session });
-      assert.ok(attReadText.includes('archived file attachment was already removed from host storage before compaction and is unavailable'));
+      assert.ok(attReadText.includes('归档文件附件在压缩前已从宿主存储移除，无法获取'));
 
       // After restoring local .blob on disk, history_read reports recovered locally instead of unavailable
       await writeFile(join(engine.archive.dirFor(session.id), 'attachments', `${fileADigest}.blob`), fileA);
       const readRecoveredText = await runTool('history_read', engine.archive, { compactionId: spanId, seq: 1 }, { session });
       assert.ok(
-        readRecoveredText.includes('status=missing-at-compaction (recovered locally; readable)'),
+        readRecoveredText.includes('status=missing-at-compaction（本地已找回，可读）'),
         `history_read must show local recovery status: ${readRecoveredText}`,
       );
       await rm(join(engine.archive.dirFor(session.id), 'attachments', `${fileADigest}.blob`), { force: true });
@@ -3032,7 +3032,7 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       const degCpSeq = sDeg.surface.nodes.find((seq) => sDeg.eventAt(seq)?.data?.source?.kind === 'compact-checkpoint');
       const degNoticeText = blocksToText(sDeg.eventAt(degCpSeq).data.content);
       assert.ok(
-        degNoticeText.includes('1 historical file attachment(s) were missing from host storage before compaction and could not be archived.'),
+        degNoticeText.includes('压缩前有 1 个历史文件附件在宿主存储中缺失，未能归档。'),
         `tight budget must degrade full notice to compact count-only missing-file notice (baseCpTokens=${baseCpTokens}); got: ${degNoticeText}`,
       );
       assert.ok(!degNoticeText.includes('very-long-secret-report-name'), 'degraded compact notice must omit per-file filename');
@@ -3302,8 +3302,8 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       const maskRepSeq = sMask.surface.nodes.find((s) => sMask.eventAt(s)?.type === 'tool/result');
       const maskText = blocksToText(sMask.eventAt(maskRepSeq).data.message.content);
       assert.ok(
-        maskText.includes('Missing file attachments skipped before archiving') ||
-          maskText.includes('[Note: 1 file attachment(s) missing before archiving]'),
+        maskText.includes('压缩前跳过了缺失的文件附件') ||
+          maskText.includes('[注：压缩前有 1 个文件附件缺失]'),
       );
 
       // snip stub warning when missing file in snipped span
@@ -3340,7 +3340,7 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
       });
       assert.equal(snipOut.skippedMissingFilesCount, 1);
       const snipStubSeq = snipOut.stubSeqs[0];
-      assert.ok(blocksToText(sSnip.eventAt(snipStubSeq).data.content).includes('Missing file attachments skipped before archiving'));
+      assert.ok(blocksToText(sSnip.eventAt(snipStubSeq).data.content).includes('压缩前跳过了缺失的文件附件'));
 
       // snip with tight stub text cap skips detailed suffix -> falls back cleanly or skips span when over 550B / 0 net savings
       const { session: sSnipShort } = makeOffloadSessionHarness('sess-snip-short');
@@ -3376,7 +3376,7 @@ await test('issue-84-missing-file-attachments-timing-safety-recovery-and-notices
         archive: engine.archive,
       });
       assert.ok(snipShortOut && snipShortOut.stubSeqs.length === 1);
-      assert.ok(blocksToText(sSnipShort.eventAt(snipShortOut.stubSeqs[0]).data.content).includes('[Note: 1 file attachment(s) missing before archiving]'));
+      assert.ok(blocksToText(sSnipShort.eventAt(snipShortOut.stubSeqs[0]).data.content).includes('[注：压缩前有 1 个文件附件缺失]'));
 
       // observation-mask where short suffix also exceeds original size cleans up archive and returns null
       const { session: sMaskTiny } = makeOffloadSessionHarness('sess-mask-tiny');
@@ -3599,7 +3599,7 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
       });
       const smCpText = blocksToText(smRes.summary);
       assert.ok(
-        smCpText.includes('1 historical file attachment(s) were missing from host storage before compaction and could not be archived.'),
+        smCpText.includes('压缩前有 1 个历史文件附件在宿主存储中缺失，未能归档。'),
         'session-memory reuse must degrade to compact missing notice within localCheckpointBudgetTokens',
       );
       assert.ok(smEngine._estimateCheckpointTokens(smRes.summary) <= tightLocalBudget);
@@ -3727,7 +3727,7 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
       const adoptedText = blocksToText(adoptedEv.data.content);
       assert.ok(!adoptedText.includes('history_read'), 'adopt checkpoint with historyToolsAvailable=false must omit history_read');
       assert.ok(!adoptedText.includes('history_search'), 'adopt checkpoint with historyToolsAvailable=false must omit history_search');
-      assert.ok(adoptedText.includes('2 historical file attachment(s) were missing'), `tight token ceiling degrades adopt missing notice to compact form, got: ${adoptedText}`);
+      assert.ok(adoptedText.includes('压缩前有 2 个历史文件附件'), `tight token ceiling degrades adopt missing notice to compact form, got: ${adoptedText}`);
 
       const { session: sAdoptFail } = makeFoldSession('sess-fold-fail');
       const failDet = detectBiliSession(sAdoptFail);
@@ -4073,7 +4073,7 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
       const okMaskRes = await commitObservationMask({ session: sObsOk, plan: okPlan, archive: okArch });
       assert.ok(okMaskRes && okMaskRes.skippedMissingFilesCount === 1);
       const maskedTr = sObsOk.eventAt(sObsOk.surface.nodes.find((q) => sObsOk.eventAt(q)?.type === 'tool/result'));
-      assert.ok(blocksToText(maskedTr.data.message.content).includes('[Note: 1 file attachment(s) missing before archiving]'));
+      assert.ok(blocksToText(maskedTr.data.message.content).includes('[注：压缩前有 1 个文件附件缺失]'));
 
       sObsOk.append('turn/end', { turn: 1, reason: 'completed' });
       const okEngine = new WeaveCompactionEngine(makeBaseCtx(baseContSummary), resolveConfig({
@@ -4148,7 +4148,7 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
       const prodOkRes = await commitObservationMask({ session: sProdOk, plan: prodOkPlan, archive: prodOkArch });
       assert.ok(prodOkRes && prodOkRes.skippedMissingFilesCount === 1, 'unmodified production plan within 550B/600B succeeds');
       const prodMaskedTr = sProdOk.eventAt(sProdOk.surface.nodes.find((q) => sProdOk.eventAt(q)?.type === 'tool/result'));
-      assert.ok(blocksToText(prodMaskedTr.data.message.content).includes('missing before archiving'));
+      assert.ok(blocksToText(prodMaskedTr.data.message.content).includes('个文件附件缺失'));
     }
 
     // 6. P2-5: /compact resume error path still reports partialCommit missing files
@@ -4302,11 +4302,11 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
       const blobPath = join(blobDir, `${fileDigest}.blob`);
       await writeFile(blobPath, Buffer.alloc(fileBytes.length, 0xaa));
       const corruptRead = await runTool('history_read', recArch, { compactionId: 'cmp-corrupt-rec', seq: 1 }, { session: { id: 's-corrupt-rec' } });
-      assert.ok(!corruptRead.includes('recovered locally; readable'), 'same-length corrupt blob must never be marked readable');
-      assert.ok(corruptRead.includes('binary unavailable'));
+      assert.ok(!corruptRead.includes('本地已找回，可读'), 'same-length corrupt blob must never be marked readable');
+      assert.ok(corruptRead.includes('本地二进制校验失败，无法提供'));
       await writeFile(blobPath, fileBytes);
       const validRead = await runTool('history_read', recArch, { compactionId: 'cmp-corrupt-rec', seq: 1 }, { session: { id: 's-corrupt-rec' } });
-      assert.ok(validRead.includes('status=missing-at-compaction (recovered locally; readable)'));
+      assert.ok(validRead.includes('status=missing-at-compaction（本地已找回，可读）'));
     }
 
     // 9. P2-10: abort during _touchIndex cleans up archive & index and clears _lastWriteMissingFiles
@@ -4414,13 +4414,13 @@ await test('issue-84-round3-p1-p2-regressions', async () => {
           const nextIdx = output.indexOf('[compactionId=', idx + 1);
           const chunk = nextIdx >= 0 ? output.slice(idx, nextIdx) : output.slice(idx);
           if (state === 'readable') {
-            assert.ok(chunk.includes('status=missing-at-compaction (recovered locally; readable)'), `${tag} seq ${seqLabel} must be readable: ${chunk}`);
+            assert.ok(chunk.includes('status=missing-at-compaction（本地已找回，可读）'), `${tag} seq ${seqLabel} must be readable: ${chunk}`);
           } else if (state === 'corrupt') {
-            assert.ok(!chunk.includes('recovered locally; readable'), `${tag} seq ${seqLabel} corrupt must not be readable: ${chunk}`);
-            assert.ok(chunk.includes('status=missing-at-compaction (local blob verification failed; binary unavailable)'), `${tag} seq ${seqLabel} corrupt must report binary unavailable: ${chunk}`);
+            assert.ok(!chunk.includes('本地已找回，可读'), `${tag} seq ${seqLabel} corrupt must not be readable: ${chunk}`);
+            assert.ok(chunk.includes('status=missing-at-compaction（本地二进制校验失败，无法提供）'), `${tag} seq ${seqLabel} corrupt must report binary unavailable: ${chunk}`);
           } else {
-            assert.ok(!chunk.includes('recovered locally; readable'), `${tag} seq ${seqLabel} missing must not be readable: ${chunk}`);
-            assert.ok(chunk.includes('status=missing-before-compaction (original file deleted from host storage; binary unavailable)'), `${tag} seq ${seqLabel} missing must stay plain missing: ${chunk}`);
+            assert.ok(!chunk.includes('本地已找回，可读'), `${tag} seq ${seqLabel} missing must not be readable: ${chunk}`);
+            assert.ok(chunk.includes('status=missing-before-compaction（原始文件在压缩前已从宿主存储删除，无法提供）'), `${tag} seq ${seqLabel} missing must stay plain missing: ${chunk}`);
           }
         };
 

@@ -151,16 +151,16 @@ await test('m5-issue27-exclude-globs-linear-no-redos-config-and-reinject', async
   // Normalizer & bounds
   assert.deepEqual(DEFAULT_CONFIG.postCompactReinjectExcludeGlobs, []);
   assert.deepEqual(normalizePostCompactReinjectExcludeGlobs(['  *.log  ', '*.log', 'dist/**']), ['*.log', 'dist/**']);
-  assert.throws(() => normalizePostCompactReinjectExcludeGlobs('not-array'), /array/);
-  assert.throws(() => normalizePostCompactReinjectExcludeGlobs(['']), /non-empty|between 1/);
+  assert.throws(() => normalizePostCompactReinjectExcludeGlobs('not-array'), /数组/);
+  assert.throws(() => normalizePostCompactReinjectExcludeGlobs(['']), /非空字符串|之间/);
   assert.throws(() => normalizePostCompactReinjectExcludeGlobs(['bad\0glob']), /NUL/);
   assert.throws(
     () => normalizePostCompactReinjectExcludeGlobs(['a'.repeat(MAX_REINJECT_EXCLUDE_GLOB_CHARS + 1)]),
-    /between 1 and 256/,
+    /1–256 之间/,
   );
   assert.throws(
     () => normalizePostCompactReinjectExcludeGlobs(Array.from({ length: MAX_REINJECT_EXCLUDE_GLOBS + 1 }, (_, i) => `f${i}.ts`)),
-    /at most 64/,
+    /最多只能有 64 项/,
   );
 
   const cfg = resolveConfig({
@@ -261,7 +261,7 @@ await test('m5-issue27-exclude-globs-linear-no-redos-config-and-reinject', async
     mod.apply({
       slots: { inject: (_n, cb) => cb(), register: (d, c) => { if (d.name === 'settings.section') Section = c; return () => {}; } },
       effect: (cb) => cb(),
-      locale: { register: (_n, d) => { dict = d; return () => {}; }, bind: () => (k) => dict.en[k] },
+      locale: { register: (_n, d) => { dict = d; return () => {}; }, bind: () => (k) => dict.zh[k] },
     });
     const renderTree = () => {
       stIdx = 0;
@@ -1071,20 +1071,20 @@ await test('m5-issue27-workspace-reinject-overrides-precedence-safety-and-ui', a
       normalizePostCompactReinjectWorkspaceOverrides({ 'D:\\Work\\App-A\\': false, '/srv/app-b/': true }),
       { 'D:/Work/App-A': false, '/srv/app-b': true },
     );
-    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides(['bad']), /plain object/);
-    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides({ '/a': 'false' }), /boolean/);
+    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides(['bad']), /普通对象/);
+    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides({ '/a': 'false' }), /布尔值/);
     assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides({ '/bad\0key': true }), /NUL/);
     assert.throws(
       () =>
         normalizePostCompactReinjectWorkspaceOverrides({
           ['/' + 'a'.repeat(MAX_REINJECT_WORKSPACE_OVERRIDE_KEY_CHARS)]: true,
         }),
-      /between 1 and 512/,
+      /1–512 之间/,
     );
     const tooMany = Object.fromEntries(
       Array.from({ length: MAX_REINJECT_WORKSPACE_OVERRIDES + 1 }, (_, i) => [`/ws/${i}`, false]),
     );
-    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides(tooMany), /at most 64/);
+    assert.throws(() => normalizePostCompactReinjectWorkspaceOverrides(tooMany), /最多只能有 64 项/);
 
     const wsA = join(root, 'ws-a');
     const wsB = join(root, 'ws-b');

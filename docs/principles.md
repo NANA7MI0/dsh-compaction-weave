@@ -13,6 +13,7 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
    - 在正常连续对话的热提示词缓存期间，引擎绝不改写已发给模型的历史前缀，仅检查**刚落盘且尚未发给模型**的尾部 `tool/result` 节点；单块文本达到 `persistedOutputThresholdChars`（三类默认统一保守维持 `32768` 字符）且非报错（同时识别 DSH `isError: false` 末尾非零 `[exit code: N]` 与异常输出特征）时，立即把原文写入本地归档并留首尾各 `1200` 字预览与 `history_read` 切片指针，实现 **0 额外 LLM 调用、0 前缀缓存失效**。
 2. **第二层（闲置恢复窗口）：Microcompact + 可选 Context Collapse + 可选闲置摘要**
    - 当会话超过 `idleCompactionMinutes` 才收到新用户消息（上游缓存大概率已过期）时，先运行 **Time-Based Microcompact（0 LLM）**（`microcompactEnabled: true`）：完整保留最新 `4` 条热点工具输出，折叠更早超过 `2000` 字的大输出并基于规范化工作目录 `cwd` 精确去重同路径重复读取；
+   - 达线自动压缩（压力路径，`estimateStage1Sweep` 的 `mode: 'pressure'`）也会在摘要前先运行同一 **Microcompact**（`microcompactEnabled: true`，0 LLM）——不是只在闲置窗口运行；仅当后台摘要预热（`sessionMemoryMode` 非 off，即 `sessionMemoryEnabled: true`）命中时跳过这一级、直接用预热摘要。手动 `/compact` 只运行 Observation Masking，模型 `context_compact` 申请两级 0-LLM 小切都不跑。
    - 若显式开启 `contextCollapseEnabled: true`（默认关闭），仅在该过期闲置窗口且轻压缩之后接续执行渐进 **Context Collapse**（绝不在热缓存期间运行）；
    - 若前面步骤后仍未降至目标规模且 `idleFullSummaryEnabled: true`，再执行一次完整闲置摘要。
 3. **第三层（压力 / 手动 / 阶段申请）：滞回 Stage-1 减重与 v2 结构化检查点摘要（含默认 `jit` 预热与增量 `context_compact`）**
@@ -45,7 +46,7 @@ DSH Compaction Weave 用来解决长对话“越聊越长、旧要求容易忘�
 | **自动压缩（Automatic）** | 主模型请求前的安全步骤自动检查 | `auto: true`，当前输入达到触发线 $T$，且距上次压缩增长满足 `minGrowthTokens`（默认 `0`） | 先检查第一级工具输出折叠能否达标；不够再选区生成检查点，受保留区或超大工具组限制时跳过或转入后台分页接续 |
 | **闲置后先压缩（`idleCompactionMinutes`）** | 长时间未活动后新用户回合开始的第一步 | 独立于 `auto`，默认 `0`（关闭），支持 `1–43200` 整数分钟（最长 30 天）；仅当**最近一次用户/助手/工具实际活动**至新消息最初入队时间超过该阈值，且上下文不低于 `idleCompactionMinTokens`（默认 `0`；若已有未完成的挂起分页接续则跳过该下限直接恢复）时触发 | 先执行 0-LLM **Microcompact**（保留最新 `4` 条热点输出并折叠更早大体积输出与重复读取）与可选 **Context Collapse**（仅在启用时接续，绝不在热缓存期间运行）；仅当仍需进一步缩减且 `idleFullSummaryEnabled: true` 时关闭增量前缀复用（`cachePreservePrefix: false`）执行完整闲置摘要：按 `idleRetainTokens`（默认 `0`）保留末尾，小历史直接跳过，失败或取消时原样退回队列输入 |
 | **手动压缩（`/compact`）** | 用户在对话中输入 `/compact` | 独立于自动触发线，按统一手动留尾规则（默认跟随有效自动比例且无 `4096` 硬下界，支持 `manualRetainRatio` / `manualRetainTokens` 与一次性全量折叠 **`/compact --all`**）选择可压缩跨度；若后台分页接续因额外调用额度耗尽而暂停，可续批一轮新额度 | 直接返回本次压缩结果、剩余页进度或具体失败原因 |
-| **阶段收尾申请（`context_compact`）** | 模型完成阶段工作后调用工具 | `proactiveEnabled: true`，提供 1–240 字原因，且归档与历史检索工具可用 | 满足申请条件时返回 `status: 'queued'`，待当前工具批次结束后的安全步骤再检查并执行；缺少归档支撑时申请阶段直接返回 `blocked` |
+| **阶段收尾申请（`context_compact`）** | 模型完成阶段工作后调用工具（另见 `context_compact_all`：全量压缩、回合结束后执行；尽量不要用——优先走 `context_compact` 增量压缩（缓存命中更高），除非用户明确要求全量压缩） | `proactiveEnabled: true`，提供 1–240 字原因，且归档与历史检索工具可用 | 满足申请条件时返回 `status: 'queued'`，待当前工具批次结束后的安全步骤再检查并执行；缺少归档支撑时申请阶段直接返回 `blocked` |
 
 使用阶段申请、闲置压缩与手动命令时，还有几项关键边界需要了解：
 
@@ -142,7 +143,7 @@ $$D = \min(T - 1,\ \lfloor \text{currentInput} \times 0.8 \rfloor)$$
 
 ### 4.1 分层整理检查与常规五步压缩流水线
 
-默认配置下，插件在热缓存期仅运行 0-LLM **Persisted-Output** 尾部溢出（`>=32768` 字）；在超期闲置恢复窗口先运行 0-LLM **Microcompact** 与可选 **Context Collapse**；在压力/手动入口先运行零模型开销的 **Observation Masking**（第 1 级归档折叠），再按“先生成并完整校验候选，再写入原文归档，最后持久提交替换”的五步顺序执行结构化检查点摘要（逼近硬红线/413 兜底再走 **Snip** 急救裁剪）：
+默认配置下，插件在热缓存期仅运行 0-LLM **Persisted-Output** 尾部溢出（`>=32768` 字）；在超期闲置恢复窗口先运行 0-LLM **Microcompact** 与可选 **Context Collapse**；在压力入口先运行零模型开销的 **Microcompact** 与 **Observation Masking**（第 1 级归档折叠），手动入口只运行 **Observation Masking**，再按“先生成并完整校验候选，再写入原文归档，最后持久提交替换”的五步顺序执行结构化检查点摘要（逼近硬红线/413 兜底再走 **Snip** 急救裁剪）：
 
 - **前置检查（滞回 Stage-1 归档存根掩码与同轮未读保护，仅开启归档、`history_*` 工具可用、未启用后台分页接续且 `observationMaskingEnabled` 为开启时执行）**：采用滞回清扫扫描近期尾部之外达到字符阈值且非报错的工具输出（若仍存在可压前序历史且未触及非倒挂 `hardWallTokens`，会保护当前未闭合轮次最新一条未读 `history_search`/`history_read` 结果不被抢先折叠；当单一不可切分高并发工具突发卡阻 Stage-2 时，由 `tryOpenTurnToolRescue` 执行“清旧保新”掩码救生）。在 `pressure` 触发下，当估算节省量足以达到初始缩减目标时先写入归档并替换表面，随后重新实测，仅当总输入同时低于阈值 $T$ 且达到目标上限时才直接结束本轮；在 `context-overflow` 触发下则先做一轮归档折叠，避免宿主自带裁剪丢弃原文。如果此时仍高于触发阈值或通过 `/compact`、`context_compact`、闲置完整摘要触发，则继续下面五步（由 [checkpoint-compile.js](../lib/checkpoint-compile.js) 与规划期统一决策协调，并在默认 `sessionMemoryMode: 'jit'` 下优先等待与校验兼容后台预热）：
   1. **选区、通道隔离与源数据提取**：结合规划期统一决策确定工具配对平衡与 Stage-2 合法边界切点对齐的跨度，基于宿主通道和显式 XML 引用标签区分真实用户指令与外部参考，提取有效要求、预算内近期原话、结构化进度事实与跨度内最新助手工作报告。

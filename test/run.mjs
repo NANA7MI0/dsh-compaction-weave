@@ -189,7 +189,7 @@ test('resolveCompactSpec 在 headroom 大于整条消息预算时把提前量收
   // 预留本身就把窗口吃光时仍然是错误：那种配置没有任何可压缩空间。
   assert.throws(
     () => resolveCompactSpec({ thresholdRatio: 0.8, headroomTokens: 1000, retainRatio: 0.16, retainTokens: null }, 10000, 12000),
-    /no message budget/,
+    /没有消息预算/,
   );
 });
 
@@ -203,7 +203,7 @@ test('resolveCompactSpec 拒绝 retainTokens >= thresholdTokens', () => {
         200000,
         0,
       ),
-    /must be less than threshold tokens/,
+    /必须小于阈值 token 数/,
   );
 });
 
@@ -782,11 +782,11 @@ test('F09/V3-F06: 缺 provider/model 的 modelPolicies 条目必须抛错，不�
   // 以为策略生效了。所以这里断言的是"抛错"，不是"被过滤掉"。
   assert.throws(
     () => resolveConfig({ modelPolicies: [{ provider: 'p' }] }),
-    /modelPolicies\[0\]\.model must be a non-empty string/,
+    /modelPolicies\[0\]\.model 必须是非空字符串/,
   );
   assert.throws(
     () => resolveConfig({ modelPolicies: [{ model: 'm' }] }),
-    /modelPolicies\[0\]\.provider must be a non-empty string/,
+    /modelPolicies\[0\]\.provider 必须是非空字符串/,
   );
 });
 
@@ -1145,24 +1145,24 @@ test('V3-F06: modelPolicies 校验与宿主同强度（重复 / 互斥 / 成对 
           { provider: 'p', model: 'm' },
         ],
       }),
-    /duplicate model policy for p\/m/,
+    /重复的 modelPolicies 条目 p\/m/,
   );
   assert.throws(
     () => resolveConfig({ modelPolicies: [{ provider: 'p', model: 'm', retainRatio: 0.3, retainTokens: 100 }] }),
-    /retainRatio and retainTokens are mutually exclusive/,
+    /retainRatio 与 retainTokens 互斥/,
   );
   assert.throws(
     () => resolveConfig({ modelPolicies: [{ provider: 'p', model: 'm', summarizationProvider: 'sp' }] }),
-    /must be set together/,
+    /要么一起填/,
   );
   assert.throws(
     () => resolveConfig({ modelPolicies: [{ provider: 'p', model: 'm', auto: true }] }),
-    /unknown key "auto"/,
+    /未知的键 "auto"/,
   );
   // 顶层同样互斥
   assert.throws(
     () => resolveConfig({ retainRatio: 0.2, retainTokens: 100 }),
-    /retainRatio and retainTokens are mutually exclusive/,
+    /retainRatio 与 retainTokens 互斥/,
   );
 });
 
@@ -1528,7 +1528,7 @@ test('V4-06: 目标覆盖与全局继承合并后仍要 retainRatio < thresholdR
   // 那时摘要请求一次都没发出去。
   assert.throws(
     () => resolveConfig({ retainRatio: 0.3, modelPolicies: [{ provider: 'p', model: 'm', thresholdRatio: 0.2 }] }),
-    /retainRatio \(0\.3\) must be less than the resolved thresholdRatio \(0\.2\)/,
+    /retainRatio（0\.3）必须小于解析后的 thresholdRatio（0\.2）/,
   );
   // 目标自己把保留量给对了就不该报。
   const { config } = resolveConfig({
@@ -2400,8 +2400,8 @@ await atest('C09: history_read 遇到不完整归档必须在正文前面写出�
     await writeSpanText(file, `${raw}garbage line\n`);
 
     const out = await runTool('history_read', archive, { compactionId: 'cmp-5' }, { session: { id: 'session-c09' } });
-    assert.match(out, /INCOMPLETE/);
-    assert.match(out, /not valid JSON/);
+    assert.match(out, /不完整/);
+    assert.match(out, /不是合法 JSON/);
     // 警告必须在正文之前，否则读完正文才看到警告已经晚了。
     assert.ok(out.indexOf('INCOMPLETE') < out.indexOf('--- seq'), '警告要排在正文前面');
   });
@@ -2418,7 +2418,7 @@ await atest('C09: history_search 命中不完整归档时要标记出来', async
     await writeSpanText(file, `${raw}broken\n`);
 
     const out = await runTool('history_search', archive, { query: 'find me' }, { session: { id: 'session-c09' } });
-    assert.match(out, /incomplete archive/);
+    assert.match(out, /归档不完整/);
   });
 });
 
@@ -2526,7 +2526,7 @@ await atest('C09: 非文本块与工具调用要能追溯，不能只剩 [image]
     // 工具输出里也要能看到这些，而不是只剩 [image] 占位符。
     const out = await runTool('history_read', archive, { compactionId: 'cmp-rich' }, { session: { id: 'session-c09' } });
     assert.match(out, /tool-call read_file id=call-1/);
-    assert.match(out, /non-text block: image \(mimeType=image\/png/);
+    assert.match(out, /非文本块：image \(mimeType=image\/png/);
   });
 });
 
@@ -2772,8 +2772,8 @@ await atest('V7-07: 归档读不完整时不许声称"历史里没有"', async (
       { query: 'UNIQUE_BACKUP_REQUIREMENT' },
       { sessionId: 'session-v707' },
     );
-    assert.match(text, /No readable archived span/, '不能说成"没有任何归档包含"');
-    assert.match(text, /could not be read completely/);
+    assert.match(text, /没有可读的归档区间包含/, '不能说成"没有任何归档包含"');
+    assert.match(text, /无法完整读取/);
   });
 });
 
@@ -3038,8 +3038,8 @@ await atest('V8-13: 归档文件被删掉之后，搜索不许断言"历史里�
     assert.equal(result.unreadable[0].reason, 'missing');
 
     const output = await runTool('history_search', archive, { query: 'UNIQUE_DELETED_REQUIREMENT' }, { sessionId });
-    assert.match(String(output), /No readable archived span/, '不能给出确定否定');
-    assert.match(String(output), /could not be read completely/);
+    assert.match(String(output), /没有可读的归档区间包含/, '不能给出确定否定');
+    assert.match(String(output), /无法完整读取/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -3494,7 +3494,7 @@ await atest('V8-09: seq 精确读取与 raw 结构化视图', async () => {
       { compactionId: 'cmp-seq', seq: 42 },
       { session: { id: 'session-v809-seq' } },
     );
-    assert.match(missing, /No entry with seq 42/);
+    assert.match(missing, /没有 seq 为 42 的条目/);
     assert.match(missing, /seq 1\.\.9/, '要报出真实区间');
 
     // `raw` 给完整结构化记录：blocks / source / tool 都要在。

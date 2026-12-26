@@ -635,7 +635,7 @@ await test('module2-slow-compaction-nudge-rpc-gating-and-client-zh-en-actions', 
 
       // Inspect CompactionProgressCard in client.js in both zh & en
       const clientSource = readFileSync(join(ROOT_DIR, 'lib/client.js'), 'utf8');
-      for (const language of ['zh', 'en']) {
+      for (const language of ['zh']) {
         let stateIndex = 0;
         let effectIndex = 0;
         const states = [];
@@ -849,7 +849,7 @@ await test('module2-slow-compaction-nudge-rpc-gating-and-client-zh-en-actions', 
           register: (desc, comp) => { if (desc.id === 'compaction-weave-progress') DockDismiss = comp; return () => {}; },
         },
         effect: (cb) => cb(),
-        locale: { register: (_ns, v) => { dDicts = v; return () => {}; }, bind: () => (k) => dDicts.en[k] },
+        locale: { register: (_ns, v) => { dDicts = v; return () => {}; }, bind: () => (k) => dDicts.zh[k] },
       });
       const renderDismiss = () => {
         stIdx = 0; efIdx = 0;

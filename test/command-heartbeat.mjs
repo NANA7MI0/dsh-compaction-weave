@@ -154,7 +154,7 @@ await test('weave-status-does-not-guess-or-impair-compact-on-registration-confli
     {inspectSession(){return {binding:'unknown', reason:'private-error'};}}]) {
     f.engine._runtime = runtime;
     const result = await f.commands.get('weave-status').handler(invocation);
-    assert.match(result.text, /unknown/i);
+    assert.match(result.text, /尚未确认/);
     assert.doesNotMatch(result.text, /private|auto=true/);
   }
   assert.equal(f.calls(), 0);

@@ -39,7 +39,7 @@ for (const partial of [false, true]) {
     assert.match(first, /unreadable/);
     if (partial) assert.match(first, /8123/);
     assert.match(await search(), /8128/);
-    assert.match(await search(), /Already retrieved/);
+    assert.match(await search(), /本轮已取过/);
     assert.equal(reads, 2);
   });
 }

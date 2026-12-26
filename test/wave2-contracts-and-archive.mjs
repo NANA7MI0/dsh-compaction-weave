@@ -380,9 +380,9 @@ await test('3-and-4-archive-discoverability-history-list-history-read-seq-and-pr
 
     // attachmentId still requires compactionId; missing both compactionId & seq errors cleanly
     const attErr = await callTool('history_read', { attachmentId: 'abc123' });
-    assert.ok(/requires a compactionId/i.test(attErr), attErr);
+    assert.ok(/需要 compactionId/.test(attErr), attErr);
     const emptyErr = await callTool('history_read', {});
-    assert.ok(/requires a compactionId/i.test(emptyErr), emptyErr);
+    assert.ok(/需要 compactionId/.test(emptyErr), emptyErr);
 
     // reference-input projection hints clarify optional compactionId with seq
     const bigToolMsg = session.deriveEventMessage(t0);

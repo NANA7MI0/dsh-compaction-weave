@@ -858,7 +858,7 @@ await test('a2-index-rpc-engineActive-and-client-restart-banner-and-scope-ui', a
     }
 
     // Mount client.js in ZH & EN and test restart alert gating + #weave-audit-coverage-scope
-    for (const language of ['zh', 'en']) {
+    for (const language of ['zh']) {
       // 1) Omitted engineActive -> alert must NOT render
       const hOmit = mountClientSettings({
         language,
@@ -961,7 +961,7 @@ await test('a2-index-rpc-engineActive-and-client-restart-banner-and-scope-ui', a
   }
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   const hostInfo = {
     scope: 'host', pluginVersion: '0.8.17', installedVersion: '0.8.17',
     engineCount: 1, engineVersions: ['0.8.17'], unknownEngineCount: 0,
@@ -1062,7 +1062,7 @@ await test('settings-display-inherited-limits-without-saving-them-as-local-overr
     maxVisibleImages: 0, maxVisibleAttachmentBytes: 4 * 1024 * 1024, archiveWarnBytes: 0,
     summaryCjkTokensPerChar: 0.85,
   };
-  const h = mountClientSettings({language:'en', rpcHandler: ({method}) => method === 'models'
+  const h = mountClientSettings({language:'zh', rpcHandler: ({method}) => method === 'models'
     ? {providers:[]} : {config:null, inheritedPolicyConfig}});
   const tree = await h.settle();
   for (const [key, value] of Object.entries({
@@ -1070,25 +1070,25 @@ await test('settings-display-inherited-limits-without-saving-them-as-local-overr
     'max-visible-images':0, 'max-visible-attachment-mb':4, 'archive-warn-mb':0,
     'summary-cjk-tokens-per-char':0.85,
   })) assert.equal(String(h.field(tree,'weave-'+key).props.value), String(value), key);
-  await h.button(tree,'Save').props.onClick();
+  await h.button(tree,'保存').props.onClick();
   const params = h.requests.find(r=>r.method==='set').params;
   for (const key of Object.keys(inheritedPolicyConfig)) assert(!Object.hasOwn(params, key), key);
 });
 
 await test('inherited-engine-threshold-outside-slider-does-not-prevent-unrelated-save', async () => {
   for (const thresholdRatio of [0.40, 0.97]) {
-    const h = mountClientSettings({language:'en',rpcHandler:({method})=>method==='models'?{providers:[]}:
+    const h = mountClientSettings({language:'zh',rpcHandler:({method})=>method==='models'?{providers:[]}:
       {config:null,inheritedPolicyConfig:{thresholdRatio}}});
     const tree = await h.settle();
     assert.equal(h.field(tree, 'weave-summary-threshold').props.value, thresholdRatio*100);
-    await h.button(tree, 'Save').props.onClick();
+    await h.button(tree, '保存').props.onClick();
     const payload = h.requests.find(r=>r.method==='set');
     assert(payload);
     assert(!Object.hasOwn(payload.params, 'thresholdRatio'));
   }
 });
 
-for (const language of ['zh','en']) await test('runtime-report-privacy-and-missing-cache-' + language, async () => {
+for (const language of ['zh']) await test('runtime-report-privacy-and-missing-cache-' + language, async () => {
   const copied = [];
   let invalid = false;
   const activity = {requests:4, warmups:1, incomplete:1, missingUsage:1, reused:1,
@@ -1118,7 +1118,7 @@ for (const language of ['zh','en']) await test('runtime-report-privacy-and-missi
   assert.deepEqual(report.activity,activity);
   assert.deepEqual(report.settings.auto,{source:'mixed',value:null});
   assert.deepEqual(report.settings.thresholdRatio,{source:'engine',value:0.73});
-  await h.button(tree,language==='zh'?'保存':'Save').props.onClick();
+  await h.button(tree,language==='zh'?'保存':'保存').props.onClick();
   const bad = findNode(await h.settle(),n=>n.props?.['data-weave-details']==='invalid');
   assert(bad);
   assert.match(textOf(bad),language==='zh'?/重新保存/:/save them again/);

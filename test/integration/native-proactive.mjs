@@ -23,7 +23,7 @@ const summary=['Active Constraints and Parameters','Verified State and Artifacts
 let calls=0;const ctx={on:(name,fn)=>hooks.set(name,fn),provide(){},logger:{info(){},warn(){}},sessions:{async flush(){}},tokenMeter:{measure(){const nodes=session.surface.nodes.map(seq=>({seq,tokens:approxTokens(blocksToText(session.deriveEventMessage(session.eventAt(seq))?.content))}));return {nodes,totalTokens:nodes.reduce((n,x)=>n+x.tokens,0)};}},llm:{async resolveModelInfo(){return {contextWindow:1000000};},async *stream(){calls++;yield {type:'text-delta',text:summary};yield {type:'finish',kind:'stop'};}}};
 const engine=new WeaveCompactionEngine(ctx,resolveConfig({archiveDir:path.join(root,'test-tmp','native-'+Date.now(),'archive'),language:'en',auto:false}).config);engine.historyToolsAvailable=true;
 const agent={session,options:{provider:'p',model:'m'},runMaintenance:fn=>fn(new AbortController().signal)};
-registerCompactionTool({tools:{register(spec){assertObjectJsonSchema(spec.parameters);tool=spec;}}},engine);
+registerCompactionTool({tools:{register(spec){assertObjectJsonSchema(spec.parameters);if(spec.name==='context_compact')tool=spec;}}},engine);
 try {
  assert.ok(tool,'tool must register');
  session.append('turn/start',{turn:1});

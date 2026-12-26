@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdtemp} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {WeaveCompactionEngine} from '../lib/engine.js';import {resolveConfig} from '../lib/config.js';
-import {registerCompactionTool} from '../lib/proactive.js';
+import {registerCompactionTool,COMPACTION_ALL_TOOL_NAME} from '../lib/proactive.js';
 const rows=[];async function test(name,fn){try{await fn();rows.push({name,pass:true});}catch(e){rows.push({name,pass:false,error:e.message,stack:e.stack});}}
 async function fixture(config={}){
  const events=[],surface={nodes:[],replaceGeneration:0},hooks=new Map(),signal=new AbortController();let tokens=20000,calls=0,nextCalls=0;
@@ -12,10 +12,10 @@ async function fixture(config={}){
  const engine=new WeaveCompactionEngine(ctx,resolveConfig({auto:false,archiveDir:join(await mkdtemp(join(tmpdir(),'weave-phase-')),'history'),...config}).config);engine.historyToolsAvailable=true;engine.recoverPending=async()=>({recovered:0});
  engine._measure=async()=>({totalTokens:tokens,nodes:surface.nodes.map(seq=>({seq,tokens:tokens/surface.nodes.length}))});
  engine._compactManual=async(_a,_s,_id,cont,proactive)=>{assert.equal(cont,false);assert.equal(proactive,true);calls++;return {compactionId:'c1'};};
- const agent={session};let tool;registerCompactionTool({tools:{register(spec){tool=spec;}}},engine);
+ const agent={session,runMaintenance:fn=>fn(new AbortController().signal)};let tool;const toolMap={};registerCompactionTool({tools:{register(spec){toolMap[spec.name]=spec;if(spec.name==='context_compact')tool=spec;}}},engine);
  const request=(reason='Stage one complete')=>tool.execute({reason,choice:'skip'},{agent,signal:signal.signal});
  const step=(messages=[])=>hooks.get('agent/pre-step')({agent,signal:signal.signal,messages},async()=>{nextCalls++;return {kind:'enter'};});
- return {engine,session,events,agent,tool,request,step,signal,set tokens(n){tokens=n;},get calls(){return calls;},get nextCalls(){return nextCalls;}};
+ return {engine,session,events,agent,tool,toolMap,hooks,request,step,signal,set tokens(n){tokens=n;},get calls(){return calls;},get nextCalls(){return nextCalls;}};
 }
 await test('queued-not-completed-inside-running-tool',async()=>{const f=await fixture();assert.equal(JSON.parse(await f.request()).status,'queued');assert.equal(f.calls,0);await f.step();assert.equal(f.calls,1);assert.equal(f.session.eventAt(f.session.surface.nodes.at(-1)).data.source.status,'compacted');assert.equal(f.nextCalls,1);});
 await test('duplicate-tool-requests-coalesce-and-run-once',async()=>{const f=await fixture();const a=JSON.parse(await f.request()),b=JSON.parse(await f.request());assert.equal(a.requestId,b.requestId);await f.step();await f.step();assert.equal(f.calls,1);});
@@ -66,4 +66,10 @@ await test('keep-from-seq-zero-is-not-treated-as-absent',async()=>{
  assert.equal(out.status,'queued');await f.step();
  assert.equal(f.calls,0);assert.equal(f.events.at(-1).data.source.status,'skipped');
 });
+await test('compact-all-tool-registers-with-guiding-chinese-description',async()=>{const f=await fixture();const t=f.toolMap[COMPACTION_ALL_TOOL_NAME];assert.ok(t,'all tool registered');assert.match(t.description,/全量压缩/);assert.match(t.description,/尽量不要用/);assert.match(t.description,/优先走 context_compact 增量/);assert.equal(typeof t.output?.render,'function');});
+await test('compact-all-queues-until-turn-end-and-coalesces',async()=>{const f=await fixture();const call=(r)=>f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:r},{agent:f.agent,signal:f.signal.signal}).then(JSON.parse);const a=await call('全量');const b=await call('全量');assert.equal(a.status,'queued');assert.equal(a.requestId,b.requestId);assert.equal(f.calls,0);});
+await test('consumeFull-runs-compactNow-fullFold-and-writes-receipt',async()=>{const f=await fixture();let got=null;f.engine._compactManual=async(_a,_s,_id,cont,proactive,opts)=>{got={cont,proactive,opts};return {compactionId:'cfull',compactionIds:['cfull'],shadowedSeqs:[1,2]};};const q=JSON.parse(await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal}));assert.equal(q.status,'queued');const res=await f.engine.proactive.consumeFull(f.session,f.agent);assert.equal(res.status,'compacted');assert.ok(got);assert.equal(got.proactive,false);assert.equal(got.opts.fullFold,true);const rec=f.events.at(-1);assert.equal(rec.data.source.kind,'weave-compaction-status');assert.match(rec.data.content[0].text,/上下文压缩回执/);});
+await test('turn-end-triggers-consumeFull',async()=>{const f=await fixture();let called=0;f.engine._compactManual=async()=>{called++;return {compactionId:'cfull'};};const handler=f.hooks.get('session/event');assert.equal(typeof handler,'function');await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal});f.engine._agentBySession.set(f.session,f.agent);const ev=f.session.append('turn/end',{turn:0,reason:{kind:'completed'}});handler(f.session,ev);await new Promise(r=>setTimeout(r,20));assert.equal(called,1);});
+await test('full-fold-disabled-with-tool',async()=>{const f=await fixture({proactiveEnabled:false});assert.equal(f.tool,undefined);assert.equal(f.toolMap[COMPACTION_ALL_TOOL_NAME],undefined);});
+await test('turn-end-error-drops-full-request',async()=>{const f=await fixture();let called=0;f.engine._compactManual=async()=>{called++;return {compactionId:'cfull'};};const handler=f.hooks.get('session/event');await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal});f.engine._agentBySession.set(f.session,f.agent);const ev=f.session.append('turn/end',{turn:0,reason:{kind:'error'}});handler(f.session,ev);await new Promise(r=>setTimeout(r,10));assert.equal(called,0);const res=await f.engine.proactive.consumeFull(f.session,f.agent);assert.equal(res,null);});
 console.log(JSON.stringify({passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,results:rows},null,2));if(rows.some(r=>!r.pass))process.exitCode=1;

@@ -754,7 +754,6 @@ await test('client-ui-renders-all-cn-en-retry-badges-sanitizes-and-diffs-statusC
 
   for (const [language, labelIdx, attemptPrefix] of [
     ['zh', 1, '第 2/3 次尝试'],
-    ['en', 2, 'Attempt 2/3'],
   ]) {
     let currentRetryReasonCode = null;
     const h = mountProgressCard({

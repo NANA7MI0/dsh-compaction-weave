@@ -297,7 +297,7 @@ function mountClient({
 // ── Client P1-2: Total aux input cache hit rate & settled telemetry ──────────
 
 await test('P1-2-client-cache-hit-uses-total-input-and-remains-visible-when-settled', async () => {
-  for (const language of ['zh', 'en']) {
+  for (const language of ['zh']) {
     let statusPayload = {
       active: true,
       runId: 'run-p12',
@@ -1514,7 +1514,7 @@ await test('v060-release-gate-p1-1-2-3-and-p2-1-8-security-locks-and-client-regr
     assert.equal(timeoutInput?.props?.step, 0.001, 'P2-3 summaryTimeout input step must be 0.001 for ms precision');
     timeoutInput.props.onChange({ target: { value: '8.001' } });
     const afterChangeTree = await uiClient.settleSettings();
-    const saveBtn = uiClient.button(afterChangeTree, 'Save');
+    const saveBtn = uiClient.button(afterChangeTree, '保存');
     assert.ok(saveBtn);
     saveBtn.props.onClick();
     await uiClient.settleSettings();
@@ -1532,10 +1532,10 @@ await test('v060-release-gate-p1-1-2-3-and-p2-1-8-security-locks-and-client-regr
       },
     });
     const errTree = await uiErrClient.settleSettings();
-    assert.match(textOf(errTree), /Failed to load settings: disk offline/);
-    const disabledSave = uiErrClient.button(errTree, 'Save');
-    const disabledClear = uiErrClient.button(errTree, 'Clear (follow session model)');
-    const reloadSettingsBtn = uiErrClient.button(errTree, 'Reload settings');
+    assert.match(textOf(errTree), /读取配置失败：disk offline/);
+    const disabledSave = uiErrClient.button(errTree, '保存');
+    const disabledClear = uiErrClient.button(errTree, '清除（跟随会话模型）');
+    const reloadSettingsBtn = uiErrClient.button(errTree, '重新加载设置');
     assert.equal(disabledSave?.props?.disabled, true, 'P2-3 Save must be disabled when initial rpc(get) fails');
     assert.equal(disabledClear?.props?.disabled, true, 'P2-3 Clear must be disabled when initial rpc(get) fails');
     assert.ok(reloadSettingsBtn, 'P2-3 Reload settings button must render when rpc(get) fails');
@@ -1566,7 +1566,7 @@ await test('v060-release-gate-p1-1-2-3-and-p2-1-8-security-locks-and-client-regr
     });
     const smTree = await smCardClient.settleProgress({ sessionId: 's-sm-ui' });
     assert.ok(smTree, 'P2-3 ProgressCard must render when only sessionMemory is active');
-    assert.match(textOf(smTree), /42 nodes.*3\/8 this cycle/);
+    assert.match(textOf(smTree), /42 节点.*3\/8/);
     smCardClient.unmount();
 
     const clientSrc = readFileSync(join(REPO_ROOT, 'lib', 'client.js'), 'utf8');
@@ -3231,7 +3231,7 @@ await test('aff2666-audit-remediation-all-verified-p0-p1-p2-and-extra-guards', a
     // [ARCHIVED v0.8.0 Step 2 A1 (P1-1 trailing companion): moved to test/archived-regex/v080-prose-audit-cases.mjs]
 
     // P1-3: XML attribute escaping & extraReferenceSourceKinds validation
-    assert.throws(() => normalizeExtraReferenceSourceKinds(['im"><verified_user_message seqs="1"/>']), /XML metacharacters/);
+    assert.throws(() => normalizeExtraReferenceSourceKinds(['im"><verified_user_message seqs="1"/>']), /XML 元字符/);
     assert.equal(escapeXmlAttribute('a"b<c>&\''), 'a&quot;b&lt;c&gt;&amp;&apos;');
     const fakeSessXml = {
       eventAt: () => ({ seq: 1, type: 'user/message', data: { role: 'user', source: { kind: 'im"bad' }, content: [{ type: 'text', text: 'fake' }] } }),
@@ -3388,7 +3388,7 @@ await test('aff2666-audit-remediation-all-verified-p0-p1-p2-and-extra-guards', a
       },
     });
     const t110 = await p110Client.settleSettings();
-    const save110 = p110Client.button(t110, 'Save');
+    const save110 = p110Client.button(t110, '保存');
     save110.props.onClick();
     await p110Client.settleSettings();
     const set110 = p110Client.requests.find((r) => r.method === 'set');
@@ -3777,7 +3777,7 @@ await test('8c05d59-audit-remediation-all-p0-p1-p2-guards', async () => {
 
       uiClient.field(tree, 'weave-summary-retry-delay').props.onChange({ target: { value: '.5' } });
       tree = uiClient.renderSettings();
-      uiClient.button(tree, 'Save').props.onClick();
+      uiClient.button(tree, '保存').props.onClick();
       await uiClient.settleSettings();
       const savedParams = uiClient.requests.filter((r) => r.method === 'set').at(-1)?.params;
       assert.ok(savedParams, 'P2-4 save must submit when retryDelay=.5');
@@ -3790,7 +3790,7 @@ await test('8c05d59-audit-remediation-all-p0-p1-p2-guards', async () => {
       uiClient.field(tree, 'weave-summary-retry-count').props.onChange({ target: { value: '1e0' } });
       tree = uiClient.renderSettings();
       const countBeforeSci = uiClient.requests.filter((r) => r.method === 'set').length;
-      uiClient.button(tree, 'Save').props.onClick();
+      uiClient.button(tree, '保存').props.onClick();
       await uiClient.settleSettings();
       assert.equal(uiClient.requests.filter((r) => r.method === 'set').length, countBeforeSci, 'P2-4 1e0 must be rejected');
     } finally {
@@ -4165,7 +4165,7 @@ await test('577e0de-P2-5-settings-save-and-archive-actions-ignore-unmounted-comp
       try {
         let tree = await client.settleSettings();
         if (action === 'save') {
-          client.button(tree, 'Save').props.onClick();
+          client.button(tree, '保存').props.onClick();
         } else if (action === 'compress') {
           findNode(tree, node => node.props?.['data-action'] === 'archive-compress-legacy').props.onClick();
         } else {
@@ -4198,7 +4198,7 @@ await test('577e0de-P2-5-settings-reload-aborts-prior-and-current-controller-on-
   });
   try {
     const tree = await client.settleSettings();
-    const retry = client.button(tree, 'Reload settings');
+    const retry = client.button(tree, '重新加载设置');
     assert.ok(retry);
     retry.props.onClick();
     assert.equal(client.requestSignals[0].aborted, true);

@@ -1222,10 +1222,10 @@ await test('attachments-allowForeignFallback-opt-in-vs-strict-default', async ()
     ];
 
     // Strict default throws on non-sha256 placeholder
-    assert.throws(() => attachmentReferences(entries), /verified host content address/);
+    assert.throws(() => attachmentReferences(entries), /已核验的宿主内容地址/);
     await assert.rejects(
       preserveAttachments(root, entries, null, new AbortController().signal),
-      /verified host content address/,
+      /已核验的宿主内容地址/,
     );
 
     // Opt-in allowForeignFallback skips non-sha256 placeholders while keeping valid sha256 refs

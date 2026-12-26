@@ -1,6 +1,15 @@
-# 本仓库的改动（0.8.27–0.8.34）
+# 本仓库的改动（0.8.27–0.8.35）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.35 的说明文案与文档修正
+
+- 工具与参数说明改为中文并精简；`weave-status` 命令说明去英文。
+- 设置页删除英文界面字典、只保留中文。
+- 修正「0-LLM 轻压缩只在闲置运行」的过时说法：达线自动压缩也会先跑；手动 `/compact` 只跑 Observation Masking，`context_compact` 申请不跑 0-LLM 小切。
+- 压缩档位决策卡与 `context_compact` 说明补：压缩后检查点带 `History archive` 指针，可用 `history_*` 回查原文。
+- 工具执行回馈与报错全部改为中文。
+- 新增模型工具 `context_compact_all`：全量压缩（等同 `/compact --all`），回合结束后执行；说明写明尽量不用、优先 `context_compact` 增量（缓存命中高）。
 
 ## 0.8.28 的修复：同一条消息内部的退役决定不再挡增量
 

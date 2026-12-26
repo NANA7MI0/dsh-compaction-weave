@@ -119,7 +119,7 @@ await test('history_read retries transient misses in the same turn, then dedupli
     assert.match(await read(), /⚠|unreadable/);
     broken = false;
     assert.match(await read(), /restored text/);
-    assert.match(await read(), /Already retrieved/);
+    assert.match(await read(), /本轮已取过/);
   }
 });
 
@@ -184,7 +184,7 @@ await test('m1-history-read-batch-seqs-and-cross-span-cache', async () => {
     assert.equal(readCalls, 1, 'same-span batch must read span once');
     const warningOccurrences = singleSpanOut.split(HISTORY_SNAPSHOT_WARNING).length - 1;
     assert.equal(warningOccurrences, 1, 'batch output must share one HISTORY_SNAPSHOT_WARNING header');
-    assert.match(singleSpanOut, /batch read \(2\/2 seqs\)/);
+    assert.match(singleSpanOut, /批量读取（2\/2 seqs\)/);
     assert.ok(singleSpanOut.indexOf('seq 12 [tool/result]') < singleSpanOut.indexOf('seq 10 [user/message]'));
 
     // Cross-span batch without compactionId caches loaded spans across seqs
@@ -195,11 +195,11 @@ await test('m1-history-read-batch-seqs-and-cross-span-cache', async () => {
       { seqs: [10, 21, 11, 999] },
       { session: { id: sid } },
     );
-    assert.match(crossOut, /batch read \(3\/4 seqs\)/);
+    assert.match(crossOut, /批量读取（3\/4 seqs\)/);
     assert.match(crossOut, /First rule alpha/);
     assert.match(crossOut, /Tool result twenty-one/);
     assert.match(crossOut, /Ack alpha/);
-    assert.match(crossOut, /seq 999: not found/);
+    assert.match(crossOut, /seq 999：未在任何归档区间中找到/);
     const callsAfterFirst = readCalls;
     assert.ok(callsAfterFirst <= 6, `expected bounded span reads, got ${callsAfterFirst}`);
 
@@ -219,9 +219,9 @@ await test('m1-history-read-batch-seqs-and-cross-span-cache', async () => {
       { compactionId: 'cmp-dmg', seqs: [10, 11] },
       { session: { id: sid } },
     );
-    assert.match(damagedOut, /INCOMPLETE/);
+    assert.match(damagedOut, /不完整/);
     assert.match(damagedOut, /Partial recovered entry/);
-    assert.match(damagedOut, /seq 11: not found/);
+    assert.match(damagedOut, /seq 11：未找到/);
 
     // Batch budget truncation preserves preview + slice hint
     const bigText = Array.from({ length: 400 }, (_, i) => `LINE_${i}: ${'x'.repeat(50)}`).join('\n');
@@ -240,8 +240,8 @@ await test('m1-history-read-batch-seqs-and-cross-span-cache', async () => {
       { session: { id: sid } },
     );
     assert.ok(bigBatch.length <= 32500, `batch response must honor hard cap, got ${bigBatch.length}`);
-    assert.match(bigBatch, /truncated to fit batch budget/);
-    assert.match(bigBatch, /Slice hint: history_read/);
+    assert.match(bigBatch, /为适配批处理预算已截断/);
+    assert.match(bigBatch, /切片提示：history_read/);
     assert.match(bigBatch, /Short tail note after big entry/);
 
     // Empty seqs: [] treated as omitted (GPT strict schema compatibility)
@@ -256,23 +256,23 @@ await test('m1-history-read-batch-seqs-and-cross-span-cache', async () => {
     // Parameter mutual exclusions and max-8 cap
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seq: 10, seqs: [10, 11] }, { session: { id: sid } }),
-      /seqs cannot be combined with seq/,
+      /seqs 不能与 seq 同用/,
     );
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', raw: true, seqs: [10] }, { session: { id: sid } }),
-      /seqs cannot be combined with raw=true/,
+      /seqs 不能与 raw=true 同用/,
     );
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seqs: [10], pattern: 'foo' }, { session: { id: sid } }),
-      /seqs cannot be combined with lineStart\/lineEnd\/pattern/,
+      /seqs 不能与 lineStart\/lineEnd\/pattern 同用/,
     );
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seqs: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, { session: { id: sid } }),
-      /at most 8 unique seqs/,
+      /seqs 每次最多支持 8 个不重复的 seq/,
     );
     assert.match(
       await runTool('history_read', archive, { compactionId: 'cmp-1', seqs: [-1] }, { session: { id: sid } }),
-      /non-negative safe integers/,
+      /非负安全整数/,
     );
 
     const readDef = HISTORY_TOOLS.find((t) => t.name === 'history_read');
@@ -316,12 +316,12 @@ await test('m1-history-read-throughput-caps-and-full-true-guard', async () => {
     assert.match(await runTool('history_read', small, { compactionId: 'cmp-cap', limit: 200 }, { session: { id: sid } }),
       /# cmp-cap \(entries 1-40 of 52\)/);
     assert.ok(pageDefault.length <= 26500, `page must stop near 24000 RAW_CHAR_BUDGET, got ${pageDefault.length}`);
-    assert.match(pageDefault, /Next page: offset=13/);
+    assert.match(pageDefault, /下一页：offset=13/);
 
     // raw=true caps limit at RAW_PAGE_LIMIT=10
     const rawPage = await runTool('history_read', archive, { compactionId: 'cmp-cap', raw: true, limit: 50 }, { session: { id: sid } });
     assert.match(rawPage, /# cmp-cap \(entries 1-6 of 52\) \[raw\]/);
-    assert.match(rawPage, /Next page: offset=6/);
+    assert.match(rawPage, /下一页：offset=6/);
     assert.match(await runTool('history_read', small, { compactionId: 'cmp-cap', raw: true, limit: 50 }, { session: { id: sid } }),
       /# cmp-cap \(entries 1-10 of 52\) \[raw\]/);
     assert.ok(rawPage.length <= 26500);
@@ -329,13 +329,13 @@ await test('m1-history-read-throughput-caps-and-full-true-guard', async () => {
     // onlySeq + full=true with huge reasoning block returns bounded head+tail preview instead of dumping 80k+
     const fullDump = await runTool('history_read', archive, { compactionId: 'cmp-cap', seq: 51, full: true }, { session: { id: sid } });
     assert.ok(fullDump.length < 15000, `onlySeq+full=true must return bounded preview, got ${fullDump.length}`);
-    assert.match(fullDump, /rendered chars > 24000 cap, full=true/);
+    assert.match(fullDump, /字符 > 24000 cap, full=true/);
     assert.match(fullDump, /lineStart\/lineEnd/);
 
     // onlySeq + full=false over 16000 chars returns bounded preview
     const textDump = await runTool('history_read', archive, { compactionId: 'cmp-cap', seq: 52 }, { session: { id: sid } });
     assert.ok(textDump.length < 15000, `onlySeq > 16000 must return preview, got ${textDump.length}`);
-    assert.match(textDump, /500 physical lines/);
+    assert.match(textDump, /500 行/);
 
     // GPT strict Schema compat: passing pattern/lineStart with default charOffset:0 & charLimit:16000|60000 and raw:false works
     for (const defaultLimit of [16000, 24000, 60000]) {
@@ -376,14 +376,14 @@ await test('m1-history-search-inline-short-line-numbers-batch-tip-and-safe-error
     // Short hit is inlined cleanly with [complete entry; no follow-up history_read needed]
     const shortOut = await runTool('history_search', archive, { query: 'CRITICAL_ANCHOR_ALPHA' }, { session: { id: sid } });
     assert.match(shortOut, /\(L1\/1\)/);
-    assert.match(shortOut, /\[complete entry; no follow-up history_read needed\]/);
+    assert.match(shortOut, /\[完整条目，无需再调 history_read\]/);
     assert.match(shortOut, /CRITICAL_ANCHOR_ALPHA=9911 must stay enabled in staging\./);
-    assert.doesNotMatch(shortOut, /Tip: fetch multiple hits/);
+    assert.doesNotMatch(shortOut, /提示：一次 history_read/);
 
     // Long non-inlined hits report L<line>/<totalLines> and batch Tip
     const longOut = await runTool('history_search', archive, { query: 'CRITICAL_ANCHOR_BETA', contextChars: 400 }, { session: { id: sid } });
     assert.match(longOut, /\(L43\/120\)/);
-    assert.match(longOut, /Tip: fetch multiple hits in one call with history_read\(\{ seqs: \[2, 3\] \}\)/);
+    assert.match(longOut, /提示：一次 history_read\(\{ seqs: \[2, 3\] \}\)/);
     assert.ok(longOut.length <= 16500);
 
     // Search error must redact Windows/POSIX paths cleanly without leaking host path
@@ -688,7 +688,7 @@ await test('m3-ui-lightweight-model-tip-shows-only-when-following-session', asyn
     mod.apply({
       slots: { inject: (_n, cb) => cb(), register: (d, c) => { if (d.name === 'settings.section') Section = c; return () => {}; } },
       effect: (cb) => cb(),
-      locale: { register: (_n, d) => { dictionaries = d; return () => {}; }, bind: () => (k) => dictionaries.en[k] },
+      locale: { register: (_n, d) => { dictionaries = d; return () => {}; }, bind: () => (k) => dictionaries.zh[k] },
     });
 
     const flush = async () => {
@@ -903,13 +903,13 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
 
     // Call 1: search with multiple hits -> keeps Tip + suffix "(only if the excerpts above are insufficient)." and NO brake
     const c1 = await runTool('history_search', archive, { query: 'NEEDLE_SEARCH', contextChars: 200 }, { session }, tracker);
-    assert.match(c1, /Tip: fetch multiple hits in one call with history_read\(\{ seqs: \[8, 9\] \}\) \(only if the excerpts above are insufficient\)\./);
+    assert.match(c1, /提示：一次 history_read\(\{ seqs: \[8, 9\] \}\) 可批量取多条命中（仅当上面的摘录不够用时）。/);
     assert.doesNotMatch(c1, /\[Recall (budget|loop guard):/);
 
     // Duplicate exact search in same turn & archive version -> short-circuits cleanly with cached coords/summary
     const c1Dup = await runTool('history_search', archive, { query: '  needle_search ', contextChars: 200 }, { session }, tracker);
-    assert.match(c1Dup, /^\[Already retrieved in this turn \(call #1\); reuse the earlier result above\./);
-    assert.match(c1Dup, /Cached coords\/summary:/);
+    assert.match(c1Dup, /^\[本轮已取过（第 1 次调用）；直接复用上面的结果。/);
+    assert.match(c1Dup, /已缓存坐标\/摘要：/);
 
     // Call 2: distinct read -> zero recall brake, keeps clean tool result
     const c2 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 2, lineStart: 1, lineEnd: 20 }, { session }, tracker);
@@ -917,24 +917,24 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
 
     // Duplicate exact read -> short-circuits referencing call #2 with cached coords
     const c2Dup = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 2, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c2Dup, /^\[Already retrieved in this turn \(call #2\);/);
-    assert.match(c2Dup, /Cached coords\/summary:/);
+    assert.match(c2Dup, /^\[本轮已取过（第 2 次调用）；/);
+    assert.match(c2Dup, /已缓存坐标\/摘要：/);
 
     // Call 3 -> single threshold loop guard fires at streak >= 3
     const c3 = await runTool('history_search', archive, { query: 'NEEDLE_A', contextChars: 200 }, { session }, tracker);
-    assert.match(c3, /\[Recall loop guard: 3 consecutive history lookups in this turn\./);
-    assert.doesNotMatch(c3, /Tip: fetch multiple hits/);
+    assert.match(c3, /\[回查刹车：3 次连续历史回查（本轮）。/);
+    assert.doesNotMatch(c3, /提示：一次 history_read/);
 
     const c4 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 3, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c4, /\[Recall loop guard: 4 consecutive history lookups in this turn\./);
+    assert.match(c4, /\[回查刹车：4 次连续历史回查（本轮）。/);
 
     const c5 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 4, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c5, /\[Recall loop guard: 5 consecutive history lookups in this turn\./);
+    assert.match(c5, /\[回查刹车：5 次连续历史回查（本轮）。/);
     assert.match(c5, /NEEDLE_C=303/);
 
     // Call 6 -> streak=6 still appends loop guard
     const c6 = await runTool('history_read', archive, { compactionId: 'cmp-rg-1', seq: 6, lineStart: 1, lineEnd: 20 }, { session }, tracker);
-    assert.match(c6, /\[Recall loop guard: 6 consecutive history lookups in this turn\./);
+    assert.match(c6, /\[回查刹车：6 次连续历史回查（本轮）。/);
     assert.match(c6, /NEEDLE_E=505/);
 
     // Guardrail 1: intervening non-history tool call resets consecutive streak back to 0!
@@ -958,7 +958,7 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
 
     // 0-hit clean search uses non-authoritative guidance while unreadable archive keeps unreadable caveat verbatim
     const zeroClean = await runTool('history_search', archive, { query: 'NON_EXISTENT_ZZZ' }, { session }, tracker);
-    assert.match(zeroClean, /^No literal match for "NON_EXISTENT_ZZZ" \(not proof it was never mentioned; retry with queries: \[\.\.\.\] combining entity\/person names, specific terms, or synonyms\)\.$/);
+    assert.match(zeroClean, /^没有字面匹配："NON_EXISTENT_ZZZ"（不能证明从未提过；请用 queries: \[\.\.\.\] 换用实体\/人名、专门术语或近义词重试）。$/);
 
     const unreadableStore = {
       search: async () => ({
@@ -967,7 +967,7 @@ await test('recall-loop-guard-progressive-brake-dedup-interleaving-and-archive-b
       }),
     };
     const zeroBroken = await runTool('history_search', unreadableStore, { query: 'NON_EXISTENT_UNREADABLE' }, { session }, tracker);
-    assert.match(zeroBroken, /^No readable archived span contains "NON_EXISTENT_UNREADABLE"\./);
+    assert.match(zeroBroken, /^没有可读的归档区间包含 "NON_EXISTENT_UNREADABLE"\./);
     assert.match(zeroBroken, /cmp-broken: checksum mismatch/);
     assert.doesNotMatch(zeroBroken, /try at most one distinct keyword/);
   } finally {
@@ -1025,7 +1025,7 @@ await test('recall-loop-guard-parallel-calls-increment-streak-atomically', async
     assert.match(r2, /PAR_NEEDLE_3/);
     assert.match(r3, /needle_parallel/);
     const brakes = [r1, r2, r3];
-    assert.equal(brakes.filter((out) => /\[Recall loop guard: 3 consecutive history lookups/.test(out)).length, 1);
+    assert.equal(brakes.filter((out) => /\[回查刹车：3 次连续历史回查/.test(out)).length, 1);
   } finally {
     await rmWithRetry(root);
   }

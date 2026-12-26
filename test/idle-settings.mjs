@@ -484,7 +484,7 @@ await test('provider-changes-do-not-auto-select-an-idle-time', async () => {
   assert.equal(readSummaryConfig(h.file).idleCompactionMinutes, 37);
 });
 
-for (const language of ['zh', 'en']) {
+for (const language of ['zh']) {
   await test(`${language}-ui-explains-idle-trigger-cache-limits-and-apply-boundaries`, async () => {
     const h = await mount({ language });
     const text = textOf(h.render());

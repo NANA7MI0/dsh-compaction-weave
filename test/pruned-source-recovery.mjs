@@ -246,7 +246,7 @@ await test('archive-search-and-exact-history-read-find-source-after-cold-reopen'
     assert.equal(child.status, 0, child.stderr || child.error?.message);
     const cold = JSON.parse(child.stdout);
     assert.notEqual(cold.pid, process.pid);
-    assert.match(await tools.runTool('history_read', reopened, { compactionId: 'pruned', seq: 1 }, { session: { id: source.id } }), /historical session snapshot/i);
+    assert.match(await tools.runTool('history_read', reopened, { compactionId: 'pruned', seq: 1 }, { session: { id: source.id } }), /历史快照/);
     return { searchHits: search.hits, rawExact: raw.entry.text === original, pages: raw.pages, cold, sourceWarning: HISTORY_SNAPSHOT_WARNING };
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -279,13 +279,13 @@ await test('source-closure-preserves-attachment-and-owner-check', async () => {
     }
     assert.deepEqual(Buffer.concat(chunks), bytes);
     assert.ok(await archive.writeSpan({ sessionId: source.id, compactionId: 'other-span', entries: [] }));
-    await assert.rejects(archive.readAttachment(source.id, 'other-span', ref.attachmentId), /does not belong/);
-    await assert.rejects(archive.readAttachment('foreign-session', 'with-file', ref.attachmentId), /owner archive/);
+    await assert.rejects(archive.readAttachment(source.id, 'other-span', ref.attachmentId), /不属于这个区间/);
+    await assert.rejects(archive.readAttachment('foreign-session', 'with-file', ref.attachmentId), /附件所属归档不完整/);
     const corrupt = Buffer.from(bytes);
     corrupt[0] ^= 1;
     await writeFile(join(archive.dirFor(source.id), 'attachments', sha256(bytes) + '.blob'), corrupt);
     assert.equal((await archive.readSpan(source.id, 'with-file')).reason, 'attachment');
-    await assert.rejects(archive.readAttachment(source.id, 'with-file', ref.attachmentId), /owner archive/);
+    await assert.rejects(archive.readAttachment(source.id, 'with-file', ref.attachmentId), /附件所属归档不完整/);
     return { bytes: bytes.length, attachmentRoundTrip: true, crossSpanRefused: true, crossSessionRefused: true, sameSizeCorruptionRefused: true };
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -370,16 +370,16 @@ await test('page-budgets-cold-source-ownership-and-corrupt-search-remain-explici
     assert.equal(JSON.parse(first).jsonChunk.length, 24000);
     const page = await tools.runTool('history_read', archive, { compactionId, raw: true }, exec);
     assert.ok(page.length < 125000);
-    assert.match(page, /exceeds the page budget/);
+    assert.match(page, /超出单页预算/);
     assert.match(page, /seq:\s*0,\s*lineStart:\s*1.*raw=true charOffset=0 charLimit=16000/);
-    assert.match(await tools.runTool('history_read', archive, { compactionId, seq: -1 }, exec), /non-negative safe integer/);
+    assert.match(await tools.runTool('history_read', archive, { compactionId, seq: -1 }, exec), /非负安全整数/);
     assert.equal((await archive.readSpan('foreign-session', compactionId)).reason, 'missing');
     assert.equal((await archive.search('foreign-session', 'MIDDLE_EXACT_FAILURE_SENTINEL')).hits.length, 0);
     await rm(file);
     const failedSearch = await tools.runTool('history_search', archive, { query: 'MIDDLE_EXACT_FAILURE_SENTINEL' }, exec);
-    assert.match(failedSearch, /unreadable|could not be read/i);
+    assert.match(failedSearch, /不可读|无法完整读取/);
     assert.doesNotMatch(failedSearch, /No archived span contains/);
-    assert.match(await tools.runTool('history_read', archive, { compactionId, seq: 0 }, exec), /does not exist/i);
+    assert.match(await tools.runTool('history_read', archive, { compactionId, seq: 0 }, exec), /不存在/);
     return { perChunkLimit: 24000, wholePageBudgetHeld: true, identicalRepeats: true, foreignSessionAbsent: true, missingIndexEntryNotAbsence: true, cumulativeBudget: 'existing per-call behavior unchanged' };
   } finally {
     await rm(root, { recursive: true, force: true });
