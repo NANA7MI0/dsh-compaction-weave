@@ -1049,10 +1049,12 @@ await test('task5-proactive-skips-cleanly-on-unavailable-incremental-even-above-
     const beforeCap = [...sessionCap.surface.nodes];
     await engineCap.proactive.request(agentCap, 'Phase done', undefined, 'skip');
     const outCap = await engineCap.proactive.consume(agentCap, new AbortController().signal, []);
-    assert.equal(outCap.status, 'skipped');
-    assert.equal(outCap.skipReason, 'checkpoint-cap');
-    assert.equal(fake.calls.length, 0);
-    assert.deepEqual(sessionCap.surface.nodes.slice(0, beforeCap.length), beforeCap);
+    // checkpoint-cap：检查点已达 cacheMaxCheckpoints 上限 → 按设计（configuration.md：达到此数量后考虑合并摘要）回退为全量压缩（重写并合并旧检查点）
+    assert.equal(outCap.status, 'compacted');
+    assert.match(String(outCap.reason ?? ''), /checkpoint-cap/);
+    assert.ok(fake.calls.length >= 1, 'checkpoint-cap fallback should call the summarizer once');
+    assert.ok(sessionCap.surface.nodes.length < beforeCap.length, 'full fallback should merge old checkpoints');
+    const callsAfterCap = fake.calls.length;
 
     // Case B: cachePreservePrefix: false on route skips cleanly with 0 LLM calls
     const cfgNoPrefix = resolveConfig({
@@ -1079,7 +1081,7 @@ await test('task5-proactive-skips-cleanly-on-unavailable-incremental-even-above-
     const outNP = await engineNoPrefix.proactive.consume(agentNP, new AbortController().signal, []);
     assert.equal(outNP.status, 'skipped');
     assert.equal(outNP.skipReason, 'cache-preserve-disabled');
-    assert.equal(fake.calls.length, 0);
+    assert.equal(fake.calls.length, callsAfterCap);
 
     // Case C: direct `_compactManual` with stale explicitRange across prior checkpoint refuses fallback
     const staleOut = await engineCap._compactManual(
@@ -1092,7 +1094,7 @@ await test('task5-proactive-skips-cleanly-on-unavailable-incremental-even-above-
     );
     assert.equal(staleOut.status, 'skipped');
     assert.ok(['checkpoint-cap', 'explicit-range-invalid', 'no-cache-preserving-range'].includes(staleOut.skipReason));
-    assert.equal(fake.calls.length, 0);
+    assert.equal(fake.calls.length, callsAfterCap);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
