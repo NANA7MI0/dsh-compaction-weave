@@ -1,6 +1,12 @@
-# 本仓库的改动（0.8.27–0.8.35）
+# 本仓库的改动（0.8.27–0.8.36）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.36 全量压缩两处修复
+
+- 模型申请的全量压缩（`context_compact_all`）不再在 `turn/end` 直接发起：`turn/end` 由 dsh-agent-loop 在 running 阶段同步抛出，要等 `kick()` 的 `finally` 才 `setPhase({kind:'idle'})`，此刻调 `compactNow` → `runMaintenance` 会抛 `agent "…" already has active work`（busy），被归为本地预检失败。改为监听 `agent/status` 的 idle（`setPhase` 在 phase 已变 idle 之后同步发出），同步发起 `consumeFull`，抢在 `wakeDriver` 之前占住 maintenance，排队的下一轮输入等压缩完成再跑。
+- `/compact --all` 的整段范围由 `canFoldFullSurface(session)`（要求最后一个节点必为「已答完且工具配对平衡」的 assistant/message，否则静默退回 `selectCachePreservingRange` 只压最近一段）改为 `fullFoldRange(session)`：从 system 头之后的第一条节点，到最后一条「已答完且工具配对平衡」的 assistant/message；未答尾部（用户输入、Weave 状态回执、未闭合工具组）留在表面之外但保留。`prepareManualCompactionSetup` 与 `runManualStage1PreMasking` 两处同步改用新范围。
+- 测试：`test/maintenance-engine.mjs` 新增 `all-folds-entire-prefix-when-tail-is-pending-user-message`；`test/proactive.mjs` 把 `turn-end-triggers-consumeFull` 改成 `turn-end-does-not-consume-full-until-agent-idle`，并新增 `agent-idle-without-full-request-is-noop`。
 
 ## 0.8.35 的说明文案与文档修正
 

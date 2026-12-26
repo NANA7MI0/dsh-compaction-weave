@@ -112,6 +112,24 @@ for (const prior of [false, true]) for (const cachePreservePrefix of [false, tru
   }, { cachePreservePrefix });
 }
 
+await test('all-folds-entire-prefix-when-tail-is-pending-user-message', async ({ engine, session, agent, add }) => {
+  add('user', 'Old request.');
+  add('assistant', 'Archived answer '.repeat(1000));
+  add('user', 'Another old exchange.');
+  const completed = add('assistant', 'More archived output '.repeat(1000));
+  const pending = add('user', 'New unanswered question.');
+  const seen = [];
+  engine._compactRegionCore = async (start, end) => {
+    seen.push({ start, end });
+    throw Object.assign(new Error('stop before dispatch'), { code: 'ABORTED' });
+  };
+  await assert.rejects(engine._compactNowInner(agent, signal(), undefined, false, { fullFold: true }));
+  const nodes = session.surface.nodes;
+  assert.equal(seen.at(-1)?.start, nodes[1], '整段从 system 头之后开始（不是只压最近一段 cache 后缀）');
+  assert.equal(seen.at(-1)?.end, completed.seq, '未答尾部留在外面，之前全部历史进范围');
+  assert.ok(nodes.includes(pending.seq), '未答的用户消息仍然可见');
+});
+
 await test('three-real-commits-keep-unanswered-tail-until-reply', async ({ engine, session, agent, add, ctx }) => {
   ctx.llm.stream = async function* () {
     yield { type: 'text-delta', text: notes };
