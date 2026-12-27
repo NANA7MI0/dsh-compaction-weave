@@ -1,6 +1,11 @@
-# 本仓库的改动（0.8.27–0.8.36）
+# 本仓库的改动（0.8.27–0.8.37）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.37 压缩回执带估算上下文
+
+- `lib/proactive.js` 的 `receipt()` 在 `result.status === 'compacted'` 后调用 `estimateContextAfterCompaction(engine, session)`：按原版 dsh-context-truth 的口径读宿主 `engine.ctx.tokenMeter.measure(session).totalTokens`（provider 用量基线 + 当前 surface 增减），窗口取 `session.requestContext().contextWindow`（读不到再由 `contextPressure` 投影的 `contextWindow` 补），回执 JSON 增加 `estimatedContext: { usedTokens, contextWindow, usedPercent }`（percent 保留一位小数；量不到就不带该字段）。`receipt()` 改为 async，三处调用点加了 `await`。
+- 测试：`test/proactive.mjs` 新增 `receipt-includes-estimated-context-from-host-token-meter` 与 `receipt-omits-estimated-context-when-token-meter-missing`。
 
 ## 0.8.36 全量压缩两处修复
 

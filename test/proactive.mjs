@@ -73,4 +73,27 @@ await test('turn-end-does-not-consume-full-until-agent-idle',async()=>{const f=a
 await test('agent-idle-without-full-request-is-noop',async()=>{const f=await fixture();const st=f.hooks.get('agent/status');assert.equal(typeof st,'function');st({agent:f.agent,status:'idle'});await new Promise(r=>setTimeout(r,10));assert.equal(f.calls,0);});
 await test('full-fold-disabled-with-tool',async()=>{const f=await fixture({proactiveEnabled:false});assert.equal(f.tool,undefined);assert.equal(f.toolMap[COMPACTION_ALL_TOOL_NAME],undefined);});
 await test('turn-end-error-drops-full-request',async()=>{const f=await fixture();let called=0;f.engine._compactManual=async()=>{called++;return {compactionId:'cfull'};};const handler=f.hooks.get('session/event');await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal});f.engine._agentBySession.set(f.session,f.agent);const ev=f.session.append('turn/end',{turn:0,reason:{kind:'error'}});handler(f.session,ev);await new Promise(r=>setTimeout(r,10));assert.equal(called,0);const res=await f.engine.proactive.consumeFull(f.session,f.agent);assert.equal(res,null);});
+await test('receipt-includes-estimated-context-from-host-token-meter',async()=>{
+  const f=await fixture();
+  f.engine.ctx.tokenMeter={measure:async()=>({totalTokens:12000})};
+  f.session.requestContext=()=>({contextWindow:1000000});
+  f.engine._compactManual=async()=>({compactionId:'c1',compactionIds:['c1']});
+  await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal});
+  const res=await f.engine.proactive.consumeFull(f.session,f.agent);
+  assert.equal(res.status,'compacted');
+  const text=f.events.at(-1).data.content[0].text;
+  const m=/上下文压缩回执：(\{.*\})（这是引擎状态/.exec(text);
+  assert.ok(m,'receipt JSON parseable: '+text);
+  const j=JSON.parse(m[1]);
+  assert.deepEqual(j.estimatedContext,{usedTokens:12000,contextWindow:1000000,usedPercent:1.2});
+});
+await test('receipt-omits-estimated-context-when-token-meter-missing',async()=>{
+  const f=await fixture();
+  f.engine._compactManual=async()=>({compactionId:'c1',compactionIds:['c1']});
+  await f.toolMap[COMPACTION_ALL_TOOL_NAME].execute({reason:'全量'},{agent:f.agent,signal:f.signal.signal});
+  await f.engine.proactive.consumeFull(f.session,f.agent);
+  const text=f.events.at(-1).data.content[0].text;
+  assert.equal(text.includes('estimatedContext'),false);
+  assert.ok(text.includes('上下文压缩回执：'));
+});
 console.log(JSON.stringify({passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,results:rows},null,2));if(rows.some(r=>!r.pass))process.exitCode=1;

@@ -1,5 +1,11 @@
 # 更新记录
 
+## [0.8.37] - 2026-12-27
+
+### 新增
+
+- 压缩回执加上估算上下文：压缩成功后按原版 dsh-context-truth 的口径读宿主 `tokenMeter.measure(session).totalTokens` 估算压缩后的真实占用，回执里带 `estimatedContext: { usedTokens, contextWindow, usedPercent }`（窗口取当前会话的 contextWindow；量不到时不带该字段，不影响回执）。
+
 ## [0.8.36] - 2026-12-26
 
 本版修复了以下问题：
