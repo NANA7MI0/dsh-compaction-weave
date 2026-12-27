@@ -1,6 +1,11 @@
-# 本仓库的改动（0.8.27–0.8.37）
+# 本仓库的改动（0.8.27–0.8.38）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.38 压缩后 20%/40% 占用提醒重新计数
+
+- `lib/context-truth.js` 的 `shouldEmitOccupancy`：新增 `latestCompactionEndSeq(session)`（回扫最多 200 条事件找最近一条 `compaction/end`，带 error 的不算、按 `session.seq` 缓存）。只要出现新的成功压缩（seq 大于上次记录的 `compactionSeq`），就把 `occupancyEarly.seen` 归零、清 `occupancyBucket`，让 20%、40% 里程碑在压缩后重新各提醒一次；不压缩时的回落再升仍不重复。
+- 测试：`test/occupancy-projection.mjs` 新增 `successful compaction re-arms the 20%/40% early milestones` 与 `failed compaction/end does not re-arm the early milestones`。
 
 ## 0.8.37 压缩回执带估算上下文
 
@@ -36,7 +41,7 @@
 - `scripts/check.mjs` 的 engines 断言同步；`.github/workflows/ci.yml` 与 `release.yml` 的宿主矩阵加入 `0.2.2-rc.5`，宿主集成跑 `0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5` 三版。
 - README 徽章/正文、`docs/development.md`、`docs/troubleshooting.md` 里的兼容范围与 CI 版本列表同步。
 - 新增开发向文档 `docs/dev-architecture.md`，并在 README 文档表格挂链；内容为分层与模块、压缩数据流、跨层契约、改 X 要碰哪些文件、改完必跑、结构性坑与文档分工。
-- 上下文占用提醒：低于 50% 时只在占用**上升**跨过 20% / 40% 时各提醒一次，回落不再误发；50% 静默、55% 起每跨 5 个百分点一次、≥75% 每次装配的规则不变（`lib/context-truth.js`，`test/occupancy-projection.mjs` 补了回落用例）。
+- 上下文占用提醒：低于 50% 时只在占用**上升**跨过 20% / 40% 时各提醒一次，回落不再误发（0.8.38 起压缩成功后重新计数，可再次各提醒一次）；50% 静默、55% 起每跨 5 个百分点一次、≥75% 每次装配的规则不变（`lib/context-truth.js`，`test/occupancy-projection.mjs` 补了回落用例）。
 
 ## 0.8.34 压缩后占用读数标「待刷新」
 
@@ -98,7 +103,7 @@
 
 - `readOccupancy` 先读引擎会话面板用的同一份数字（`contextPressure` 投影；按 `usage-projection.ts` 的 wire.view 公式从宿主状态复算 `pressureTokens + surfaceTokens - sampledSurfaceTokens`，无采样时退回 `pressureTokens`；窗口取投影的 `contextWindow`）；投影没有数字时才退回 `tokenMeter.measure` / `requestContext`。
 - 每轮组装都会重试读投影；连续 3 次读不到就不再拿自算读数顶替，注入行按「读不到」渲染；读到一次即清零。读取异常时也不再沿用上一次的旧文本。
-- 注入节奏（按窗口占用百分比）：<50% 时只在占用上升跨过 20% / 40% 时各提醒一次（回落不提醒）；恰好 50% 静默；50%–75% 每跨 5 个百分点输出一次（55%、60%、…）；≥75% 每次装配都输出，并附「马上到强制压缩线（80%）」提醒。压缩档位决策卡与占用行共用同一判定（`shouldEmitOccupancy`，卡门槛 `minRatio = 0.2`），同进同退。
+- 注入节奏（按窗口占用百分比）：<50% 时只在占用上升跨过 20% / 40% 时各提醒一次（回落不提醒；0.8.38 起成功压缩后重新计数）；恰好 50% 静默；50%–75% 每跨 5 个百分点输出一次（55%、60%、…）；≥75% 每次装配都输出，并附「马上到强制压缩线（80%）」提醒。压缩档位决策卡与占用行共用同一判定（`shouldEmitOccupancy`，卡门槛 `minRatio = 0.2`），同进同退。
 - `thresholdRatio` 默认从 0.7 改为 0.8，与 weave 引擎默认一致（此前注入行引用 70% 的折叠点，实际是 80%）。
 - 原因：`meter.measure` 在压缩后可能沿用压缩前的 provider 用量或走估算，注入数字会在 50K / 700K 之间跳，与面板显示（如 101K / 1M）对不上。
 - 显示不再按 5% 步长取整：占用、窗口剩余、距阈值都直接显示投影的真实读数（文本随读数变化，读数变就重注入一次）。

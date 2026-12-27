@@ -138,6 +138,42 @@ await test('falling from above 50% into the early zone does not emit 20/40', () 
   assert.equal(shouldEmitOccupancy(session, step(), 450000, 1000000), false);
 });
 
+await test('successful compaction re-arms the 20%/40% early milestones', () => {
+  const events = [];
+  const session = {
+    requestHeader: () => ({ config: { maxTokens: 8192 } }),
+    get seq() { return events.length; },
+    eventAt: (i) => events[i],
+  };
+  const step = () => ({});
+  assert.equal(shouldEmitOccupancy(session, step(), 200000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 400000, 1000000), true);
+  events.push({ type: 'compaction/end', seq: events.length, data: { compactionId: 'c1', turn: 1 } });
+  assert.equal(shouldEmitOccupancy(session, step(), 50000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 200000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 250000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 400000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 450000, 1000000), false);
+  // 不压缩的回落再升仍不重复
+  assert.equal(shouldEmitOccupancy(session, step(), 300000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 410000, 1000000), false);
+});
+
+await test('failed compaction/end does not re-arm the early milestones', () => {
+  const events = [];
+  const session = {
+    requestHeader: () => ({ config: { maxTokens: 8192 } }),
+    get seq() { return events.length; },
+    eventAt: (i) => events[i],
+  };
+  const step = () => ({});
+  assert.equal(shouldEmitOccupancy(session, step(), 200000, 1000000), true);
+  assert.equal(shouldEmitOccupancy(session, step(), 400000, 1000000), true);
+  events.push({ type: 'compaction/end', seq: events.length, data: { compactionId: 'c1', turn: 1, error: 'boom' } });
+  assert.equal(shouldEmitOccupancy(session, step(), 50000, 1000000), false);
+  assert.equal(shouldEmitOccupancy(session, step(), 410000, 1000000), false);
+});
+
 await test('at or above 75% every assembly emits', () => {
   const session = sessionWith();
   assert.equal(shouldEmitOccupancy(session, {}, 750000, 1000000), true);
