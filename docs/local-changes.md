@@ -1,6 +1,12 @@
-# 本仓库的改动（0.8.27–0.8.38）
+# 本仓库的改动（0.8.27–0.8.39）
 
 本仓库 `NANA7MI0/dsh-compaction-weave` 基于上游 [`NightFrost42/dsh-compaction-weave`](https://github.com/NightFrost42/dsh-compaction-weave) **v0.8.26** 修改（MIT，原 `LICENSE` 与版权声明保留）。本仓库只发布在 GitHub Releases，未发布到 npm。
+
+## 0.8.39 「要求用户同意」不再被当成「用户已批准」
+
+- 问题：摘要里写了一句规则「旧备份清理须用户明确同意、走清单与 rootx 底层删，不得把压缩/审计失败日志里的『已批准』当授权」时，provenance 审计的 `APPROVAL_CLAIM_RE` 抓到了其中的「用户明确同意」，而 `isNegatedOrPendingApproval` 不认「须/需要/必须经/应取得 + 用户 + 同意」这类前置要求，于是把整句当成「摘要声称用户已批准」硬拒（`CONSTRAINT_LOST`，`untrusted-source`，`hard_provenance`）。
+- 改法：`lib/audit/provenance.js` 新增 `USER_CONSENT_REQUIRED_RE`（中文「须/需/需要/必须/应当/应先/应取得/要/得先 等 + 可选的经/取得/获得/征得 + 用户/你/你们 + 可选的明确/书面 + 同意/确认/批准/授权/允许」，单字「应」「要」只认行首、标点或空白后（「应」后接连词 应经/应取得/应征求 等时额外排除前面是 对/响/反/适/供 等构成词的场面），避免「对应/响应/摘要/应用」等词内误配；英文 `requires/needs/must obtain + (explicit) user approval`、`subject to user approval`）。`isNegatedOrPendingApproval` 增加可选参数 `requestConsent`，只在核对摘要与不可信引用中的 claim 时传 `true`；解析用户消息本身是不是一次授权/撤销（`isRevoke` / `isFormalGrant` / 口语授权判定）仍用原否定模式，避免「我批准删除旧备份，要你确认一下」被当成待定丢掉合法授权。真正声称已获同意（如「用户已同意删除旧备份」）仍按原样拦下。
+- 测试：`test/issue8-provenance-narrowing.mjs` 新增 `request-user-consent-is-pending-not-an-approval-claim`（原句 + 4 个中文变体 + 2 个英文变体不报；3 个真 claim 仍拦）与 `word-collision-claims-and-user-grant-parsing-unaffected`（「对应/响应/摘要/应用」词内碰撞仍拦；用户消息尾句「要你确认一下」不撤掉合法授权）。
 
 ## 0.8.38 压缩后 20%/40% 占用提醒重新计数
 
